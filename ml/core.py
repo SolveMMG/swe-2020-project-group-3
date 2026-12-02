@@ -543,7 +543,7 @@ def trim_occupancy_series(
 
 
 def _holiday_dates(years: range | list[int]) -> set:
-    """Portuguese public holidays -- the dataset's two hotels are in Portugal."""
+    """Portuguese Or Kenyan public holidays -- the dataset's two hotels are in Portugal."""
     try:
         import holidays as holidays_lib
 
@@ -617,17 +617,13 @@ def build_occupancy_model() -> Pipeline:
     )
 
 
-# --------------------------------------------------------------------------
-# Staffing rules
-# --------------------------------------------------------------------------
-# These ratios are the configurable part of the staffing recommendation. They
-# are deliberately plain constants rather than something learned, because no
-# staffing data exists in the bookings dataset -- the model supplies the
-# occupancy forecast, and these rules turn it into a rota.
+# ---- Staffing rules ----
+# These aren't learned by a model. The dataset has no staffing info,
+# so we just use fixed ratios on top of the occupancy forecast.
+# Change these numbers to change the rota.
 #
-# ROOMS_PER_HOUSEKEEPER: an experienced housekeeper services roughly 15 rooms
-# in a shift, which is the mid-point of the 12-18 range used across the
-# industry.
+# One housekeeper can clean about 15 rooms per shift
+# (most hotels use somewhere between 12 and 18).
 ROOMS_PER_HOUSEKEEPER = 15
 
 #: Front-desk cover by occupancy band, as (minimum occupied rooms, staff).

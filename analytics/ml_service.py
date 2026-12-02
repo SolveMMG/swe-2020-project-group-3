@@ -374,9 +374,9 @@ def expected_revenue(reservations) -> Decimal:
     return total.quantize(Decimal("0.01"))
 
 
-# --------------------------------------------------------------------------
+# ----
 # 3. Occupancy forecast
-# --------------------------------------------------------------------------
+
 def _on_the_books(start: date, days: int) -> dict[date, float]:
     """
     Rooms already sold for each night, discounted by cancellation risk.
