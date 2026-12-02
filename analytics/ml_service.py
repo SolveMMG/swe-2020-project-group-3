@@ -87,6 +87,32 @@ MONTH_NAMES = [
 DEFAULT_PRICE_SCALE = float(getattr(settings, "DEFAULT_PRICE_SCALE", 75.0))
 
 
+# --------------------------------------------------------------------------
+# Model loading
+# --------------------------------------------------------------------------
+@lru_cache(maxsize=None)
+def _load(path_str: str):
+    """
+    Load one joblib bundle, caching it for the life of the process.
+
+    Returns ``None`` rather than raising when the file is absent or corrupt --
+    callers treat ``None`` as "no model, use the fallback".
+    """
+    path = Path(path_str)
+    if not path.exists():
+        logger.info("Model file not found: %s", path.name)
+        return None
+    try:
+        import joblib
+
+        bundle = joblib.load(path)
+        logger.info("Loaded %s", path.name)
+        return bundle
+    except Exception as exc:  # pragma: no cover - corrupt file
+        logger.error("Could not load %s: %s", path.name, exc)
+        return None
+
+
 def cancellation_bundle():
     return _load(str(CANCELLATION_PATH))
 
@@ -178,32 +204,6 @@ def to_model_price(amount) -> float:
 def to_hotel_price(amount) -> Decimal:
     """The models' price scale -> this hotel's currency."""
     return Decimal(str(round(float(amount) * price_scale(), 2)))
-
-
-# --------------------------------------------------------------------------
-# Model loading
-# --------------------------------------------------------------------------
-@lru_cache(maxsize=None)
-def _load(path_str: str):
-    """
-    Load one joblib bundle, caching it for the life of the process.
-
-    Returns ``None`` rather than raising when the file is absent or corrupt --
-    callers treat ``None`` as "no model, use the fallback".
-    """
-    path = Path(path_str)
-    if not path.exists():
-        logger.info("Model file not found: %s", path.name)
-        return None
-    try:
-        import joblib
-
-        bundle = joblib.load(path)
-        logger.info("Loaded %s", path.name)
-        return bundle
-    except Exception as exc:  # pragma: no cover - corrupt file
-        logger.error("Could not load %s: %s", path.name, exc)
-        return None
 
 
 # --------------------------------------------------------------------------
