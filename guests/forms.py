@@ -7,6 +7,13 @@ from guests.models import Guest
 
 
 class GuestForm(BootstrapFormMixin, forms.ModelForm):
+    """
+    Register or update a guest.
+
+    The three ``clean_*`` methods below each guard something the rest of the
+    system depends on, so they are worth reading before changing this form.
+    """
+
     class Meta:
         model = Guest
         fields = [
@@ -31,6 +38,13 @@ class GuestForm(BootstrapFormMixin, forms.ModelForm):
         }
 
     def clean_nationality(self):
+        """
+        Normalise to an upper-case ISO-3166 alpha-3 code.
+
+        The cancellation model was trained on codes in exactly this form, so a
+        lower-case or full-length country name here would reach the model as an
+        unrecognised category and quietly lose the signal.
+        """
         code = self.cleaned_data["nationality"].strip().upper()
         if len(code) != 3 or not code.isalpha():
             raise forms.ValidationError(
@@ -39,6 +53,13 @@ class GuestForm(BootstrapFormMixin, forms.ModelForm):
         return code
 
     def clean_id_number(self):
+        """
+        Reject an ID already on file, naming the guest who holds it.
+
+        The comparison is case-insensitive because the database uniqueness
+        constraint is not, so without this two records could differ only by
+        letter case and both be accepted.
+        """
         number = self.cleaned_data["id_number"].strip()
         clash = Guest.objects.filter(id_number__iexact=number)
         if self.instance.pk:
@@ -51,6 +72,7 @@ class GuestForm(BootstrapFormMixin, forms.ModelForm):
         return number
 
     def clean_date_of_birth(self):
+        """Reject a birth date in the future, the common typing slip."""
         from datetime import date
 
         dob = self.cleaned_data.get("date_of_birth")
