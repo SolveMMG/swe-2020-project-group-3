@@ -48,3 +48,4 @@ class RoomForm(BootstrapFormMixin, forms.ModelForm):
                     f"({in_house.reference}). Check them out first.",
                 )
         return cleaned
+Improve room form documentation and validation clarity
