@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Check in {{ reservation.reference }}{% endblock %}
+{% block heading %}Check in &mdash; {{ reservation.reference }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><span>Assign a room</span></div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit">
+              <i class="bi bi-box-arrow-in-right"></i> Confirm check-in
+            </button>
+            <a class="btn btn-outline-secondary" href="{{ reservation.get_absolute_url }}">Back</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><span>Booking summary</span></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Guest</span><strong>{{ reservation.guest.full_name }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>ID / passport</span><strong>{{ reservation.guest.id_number }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Room type</span><strong>{{ reservation.room_type.name }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Stay</span><strong>{{ reservation.check_in|date:"d M" }} &rarr; {{ reservation.check_out|date:"d M Y" }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Nights</span><strong>{{ reservation.nights }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Guests</span><strong>{{ reservation.total_guests }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Rate per night</span><strong>KSh {{ reservation.rate_per_night|floatformat:2 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Meal plan</span><strong>{{ reservation.get_meal_display }}</strong></li>
+      </ul>
+      {% if reservation.special_requests %}
+        <div class="card-body border-top">
+          <div class="stat-label">Special requests</div>
+          <div class="small">{{ reservation.special_requests|linebreaksbr }}</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

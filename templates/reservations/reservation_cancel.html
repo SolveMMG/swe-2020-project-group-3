@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Cancel {{ reservation.reference }}{% endblock %}
+{% block heading %}Cancel booking {{ reservation.reference }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card border-danger">
+      <div class="card-header text-danger"><span>Confirm cancellation</span></div>
+      <div class="card-body">
+        <p>
+          Cancel the booking for <strong>{{ reservation.guest.full_name }}</strong>
+          ({{ reservation.check_in|date:"d M Y" }} &rarr; {{ reservation.check_out|date:"d M Y" }})?
+        </p>
+        <p class="small text-muted">
+          The room is released back into availability straight away. This cannot be undone &mdash;
+          a cancelled booking has to be re-entered if the guest changes their mind.
+        </p>
+
+        {% if reservation.risk_band == 'high' %}
+          <div class="alert alert-warning small">
+            <i class="bi bi-cpu"></i> The model had already flagged this booking as
+            <strong>{{ reservation.risk_percent }}% likely to cancel</strong>.
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-danger" type="submit">
+              <i class="bi bi-x-lg"></i> Cancel this booking
+            </button>
+            <a class="btn btn-outline-secondary" href="{{ reservation.get_absolute_url }}">Keep it</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

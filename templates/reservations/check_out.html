@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Check out {{ reservation.reference }}{% endblock %}
+{% block heading %}Check out &mdash; {{ reservation.reference }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><span>Confirm departure</span></div>
+      <div class="card-body">
+        <p>
+          Checking out <strong>{{ reservation.guest.full_name }}</strong> from
+          <strong>{{ reservation.room }}</strong> will:
+        </p>
+        <ul class="small">
+          <li>generate the invoice for {{ reservation.nights }} night{{ reservation.nights|pluralize }}
+              plus any meal plan and parking charges;</li>
+          <li>set {{ reservation.room }} to <strong>Cleaning</strong>;</li>
+          <li>raise a departure-clean task for housekeeping, which releases the room
+              back to Available once it is marked done.</li>
+        </ul>
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-success" type="submit">
+              <i class="bi bi-box-arrow-right"></i> Check out and generate bill
+            </button>
+            <a class="btn btn-outline-secondary" href="{{ reservation.get_absolute_url }}">Back</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><span>Estimated bill</span></div>
+      <table class="table table-sm mb-0">
+        <tbody>
+          <tr>
+            <td>{{ reservation.room_type.name }} &times; {{ reservation.nights }} night{{ reservation.nights|pluralize }}</td>
+            <td class="text-end">KSh {{ reservation.room_charge|floatformat:2|intcomma }}</td>
+          </tr>
+          <tr class="table-light">
+            <td class="fw-semibold">Accommodation subtotal</td>
+            <td class="text-end fw-semibold">KSh {{ reservation.room_charge|floatformat:2|intcomma }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="card-footer bg-white small text-muted">
+        Meal plan, parking and tax are added when the invoice is generated.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Availability{% endblock %}
+{% block heading %}Availability{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">{% include "partials/form_field.html" with field=form.check_in %}</div>
+      <div class="col-md-3">{% include "partials/form_field.html" with field=form.check_out %}</div>
+      <div class="col-md-3 mb-3">
+        <button class="btn btn-primary w-100" type="submit">
+          <i class="bi bi-search"></i> Check availability
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if rows %}
+<div class="card">
+  <div class="card-header">
+    <span>{{ check_in|date:"d M Y" }} &rarr; {{ check_out|date:"d M Y" }}</span>
+    <span class="text-muted small fw-normal">{{ nights }} night{{ nights|pluralize }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead>
+        <tr><th>Room type</th><th>Capacity</th><th>Rate / night</th>
+            <th>Total rooms</th><th>Booked</th><th>Free</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td class="fw-semibold">{{ row.room_type.name }}
+            <span class="text-muted small">({{ row.room_type.code }})</span></td>
+          <td>{{ row.room_type.capacity }} guest{{ row.room_type.capacity|pluralize }}</td>
+          <td>KSh {{ row.room_type.base_price|floatformat:2 }}</td>
+          <td>{{ row.total }}</td>
+          <td>{{ row.booked }}</td>
+          <td>
+            {% if row.free > 0 %}
+              <span class="badge text-bg-success">{{ row.free }} free</span>
+            {% else %}
+              <span class="badge text-bg-danger">Fully booked</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            {% if row.free > 0 and is_receptionist %}
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'reservations:create' %}">Book</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white small text-muted">
+    A room counts as booked if any active reservation of that type overlaps the window,
+    whether or not a physical room has been assigned yet.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Front desk{% endblock %}
+{% block heading %}Front desk &mdash; {{ day|date:"l, j F Y" }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="btn-group">
+    <a class="btn btn-sm btn-outline-secondary" href="?date={{ previous_day|date:'Y-m-d' }}">
+      <i class="bi bi-chevron-left"></i> Previous day
+    </a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'reservations:arrivals_departures' %}">Today</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?date={{ next_day|date:'Y-m-d' }}">
+      Next day <i class="bi bi-chevron-right"></i>
+    </a>
+  </div>
+  <a class="btn btn-sm btn-success" href="{% url 'reservations:create' %}">
+    <i class="bi bi-plus-lg"></i> New reservation
+  </a>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <span><i class="bi bi-box-arrow-in-right text-primary"></i> Arrivals</span>
+        <span class="badge text-bg-secondary">{{ arrivals|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead><tr><th>Guest</th><th>Room type</th><th>Nights</th><th>Risk</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for reservation in arrivals %}
+            <tr>
+              <td><a href="{{ reservation.get_absolute_url }}">{{ reservation.guest.full_name }}</a>
+                  <div class="text-muted small">{{ reservation.reference }}</div></td>
+              <td>{{ reservation.room_type.name }}</td>
+              <td>{{ reservation.nights }}</td>
+              <td>{% include "partials/risk_badge.html" with reservation=reservation %}</td>
+              <td><span class="badge text-bg-{{ reservation.status_colour }}">{{ reservation.get_status_display }}</span></td>
+              <td class="text-end">
+                {% if reservation.can_check_in %}
+                  <a class="btn btn-sm btn-primary" href="{% url 'reservations:check_in' reservation.pk %}">Check in</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=6 message="No arrivals on this date." icon="calendar-x" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <span><i class="bi bi-box-arrow-right text-success"></i> Departures</span>
+        <span class="badge text-bg-secondary">{{ departures|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead><tr><th>Guest</th><th>Room</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for reservation in departures %}
+            <tr>
+              <td><a href="{{ reservation.get_absolute_url }}">{{ reservation.guest.full_name }}</a>
+                  <div class="text-muted small">{{ reservation.reference }}</div></td>
+              <td>{{ reservation.room.number|default:"&mdash;" }}</td>
+              <td><span class="badge text-bg-{{ reservation.status_colour }}">{{ reservation.get_status_display }}</span></td>
+              <td class="text-end">
+                {% if reservation.can_check_out %}
+                  <a class="btn btn-sm btn-success" href="{% url 'reservations:check_out' reservation.pk %}">Check out</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=4 message="No departures on this date." icon="calendar-x" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">
+        <span><i class="bi bi-people"></i> Currently in house</span>
+        <span class="badge text-bg-secondary">{{ in_house|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead><tr><th>Guest</th><th>Room</th><th>Arrived</th><th>Departs</th><th>Nights</th><th></th></tr></thead>
+          <tbody>
+          {% for reservation in in_house %}
+            <tr>
+              <td><a href="{{ reservation.get_absolute_url }}">{{ reservation.guest.full_name }}</a>
+                  <div class="text-muted small">{{ reservation.reference }}</div></td>
+              <td>{{ reservation.room.number|default:"&mdash;" }}</td>
+              <td>{{ reservation.check_in|date:"d M" }}</td>
+              <td>{{ reservation.check_out|date:"d M" }}</td>
+              <td>{{ reservation.nights }}</td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-success" href="{% url 'reservations:check_out' reservation.pk %}">Check out</a>
+              </td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=6 message="Nobody is checked in right now." icon="person-x" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

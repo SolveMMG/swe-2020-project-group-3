@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Reservations{% endblock %}
+{% block heading %}Reservations{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm"
+               placeholder="Reference, guest name or ID">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All statuses</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Cancellation risk</label>
+        <select name="risk" class="form-select form-select-sm">
+          <option value="">Any risk</option>
+          <option value="high" {% if selected_risk == 'high' %}selected{% endif %}>High</option>
+          <option value="medium" {% if selected_risk == 'medium' %}selected{% endif %}>Medium</option>
+          <option value="low" {% if selected_risk == 'low' %}selected{% endif %}>Low</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Scope</label>
+        <select name="scope" class="form-select form-select-sm">
+          <option value="">Everything</option>
+          <option value="upcoming" {% if selected_scope == 'upcoming' %}selected{% endif %}>Upcoming</option>
+          <option value="in_house" {% if selected_scope == 'in_house' %}selected{% endif %}>In house</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-sm btn-primary flex-grow-1" type="submit">Filter</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'reservations:list' %}">Reset</a>
+        {% if is_receptionist %}
+          <a class="btn btn-sm btn-success" href="{% url 'reservations:create' %}">
+            <i class="bi bi-plus-lg"></i> New
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span>{{ page_obj.paginator.count }} matching booking{{ page_obj.paginator.count|pluralize }}</span>
+    <span class="text-muted small fw-normal">{{ total }} in total</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr>
+          <th>Reference</th><th>Guest</th><th>Room type</th>
+          <th>Check in</th><th>Check out</th><th>Nights</th>
+          <th>Status</th><th>Risk</th><th class="text-end">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for reservation in reservations %}
+        <tr>
+          <td><a href="{{ reservation.get_absolute_url }}" class="fw-semibold">{{ reservation.reference }}</a></td>
+          <td>
+            {{ reservation.guest.full_name }}
+            <div class="text-muted small">{{ reservation.total_guests }} guest{{ reservation.total_guests|pluralize }}</div>
+          </td>
+          <td>{{ reservation.room_type.name }}{% if reservation.room %} <span class="text-muted small">&middot; {{ reservation.room.number }}</span>{% endif %}</td>
+          <td>{{ reservation.check_in|date:"d M Y" }}</td>
+          <td>{{ reservation.check_out|date:"d M Y" }}</td>
+          <td>{{ reservation.nights }}</td>
+          <td><span class="badge text-bg-{{ reservation.status_colour }}">{{ reservation.get_status_display }}</span></td>
+          <td>{% include "partials/risk_badge.html" with reservation=reservation %}</td>
+          <td class="text-end">{{ reservation.room_charge|floatformat:0 }}</td>
+        </tr>
+      {% empty %}
+        {% include "partials/empty.html" with colspan=9 message="No reservations match those filters." icon="journal-x" %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body pt-2">{% include "partials/pagination.html" %}</div>
+</div>
+{% endblock %}

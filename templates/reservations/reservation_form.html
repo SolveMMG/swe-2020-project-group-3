@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    {% for error in form.non_field_errors %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-header"><span>Guest and dates</span></div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-12">
+              {% include "partials/form_field.html" with field=form.guest %}
+              <p class="form-text mt-n2 mb-3">
+                Not registered yet?
+                <a href="{% url 'guests:create' %}?next=reservation">Register a new guest</a>.
+              </p>
+            </div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.room_type %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.booking_date %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.check_in %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.check_out %}</div>
+            <div class="col-md-4">{% include "partials/form_field.html" with field=form.adults %}</div>
+            <div class="col-md-4">{% include "partials/form_field.html" with field=form.children %}</div>
+            <div class="col-md-4">{% include "partials/form_field.html" with field=form.babies %}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>Commercial terms</span>
+          <span class="text-muted small fw-normal">These fields also feed the cancellation model</span>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.meal %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.deposit_type %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.market_segment %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.distribution_channel %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.customer_type %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.rate_per_night %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.required_car_parking_spaces %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.days_in_waiting_list %}</div>
+            <div class="col-md-12">{% include "partials/form_field.html" with field=form.special_requests %}</div>
+            <div class="col-md-6">{% include "partials/form_field.html" with field=form.status %}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h6 class="card-title">How availability is checked</h6>
+          <p class="small text-muted mb-2">
+            Saving this booking will fail if every room of the chosen type is already
+            held for any night between check-in and check-out. A guest leaving on the
+            same day another arrives does <em>not</em> count as a clash.
+          </p>
+          <a class="btn btn-sm btn-outline-secondary w-100"
+             href="{% url 'reservations:availability' %}" target="_blank">
+            <i class="bi bi-calendar-check"></i> Open availability search
+          </a>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-body">
+          <h6 class="card-title">Lead time</h6>
+          <p class="small text-muted mb-0">
+            Calculated automatically as the days between the booking date and arrival.
+            It is the single strongest cancellation predictor, so it is derived rather
+            than typed in.
+          </p>
+        </div>
+      </div>
+
+      <div class="d-grid gap-2">
+        <button class="btn btn-primary" type="submit">
+          <i class="bi bi-check-lg"></i> Save reservation
+        </button>
+        <a class="btn btn-outline-secondary"
+           href="{% if reservation %}{{ reservation.get_absolute_url }}{% else %}{% url 'reservations:list' %}{% endif %}">
+          Cancel
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
