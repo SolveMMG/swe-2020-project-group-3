@@ -225,6 +225,28 @@ segment are clearly entangled.
 | Decision Tree | 0.8047 | 0.7769 | 23.89 | 15.59 |
 | Gradient Boosting | 0.7560 | 0.7515 | 25.22 | 17.84 |
 
+#### Model size vs accuracy
+
+Worth knowing before you run `ml/train.py`: selecting purely on ROC-AUC makes
+`GridSearchCV` pick the largest forest on offer, and an unconstrained 500-tree Random
+Forest on 69,000 rows is **497 MB** uncompressed. The models are saved with
+`compress=3`, which cuts that about fivefold and changes no prediction.
+
+Constraining the trees shrinks it much further for very little accuracy:
+
+| Configuration | ROC-AUC | Accuracy | File (compressed) | Load time |
+|---|---|---|---|---|
+| **500 trees, unlimited depth, leaf 2** (what we ship) | **0.9014** | 0.8348 | 100 MB | 2.7 s |
+| 300 trees, unlimited depth, leaf 5 | 0.8949 | 0.8292 | 31 MB | 0.7 s |
+| 300 trees, depth 24, leaf 10 | 0.8876 | 0.8241 | 17 MB | 0.4 s |
+| 250 trees, depth 20, leaf 20 | 0.8813 | 0.8174 | 8.7 MB | 0.2 s |
+
+We kept the accuracy-optimal model, so the three files total ~237 MB. They are
+gitignored, and `ml_service.py` loads each once per process, so the cost is a one-off
+~5 s on the first prediction and ~0.12 s after that. If you need smaller files, pass
+tighter bounds in the `grids` dict in `ml/train.py` — losing 0.007 AUC buys a 20×
+reduction, which is the better trade for anything that has to be deployed.
+
 #### Data used
 
 119,390 raw rows → **86,637 after cleaning**. Removed: 31,926 exact duplicates, 645

@@ -41,6 +41,14 @@ CANCELLATION_MODEL_PATH = core.MODEL_DIR / "cancellation_model.joblib"
 ADR_MODEL_PATH = core.MODEL_DIR / "adr_model.joblib"
 OCCUPANCY_MODEL_PATH = core.MODEL_DIR / "occupancy_model.joblib"
 
+#: joblib compression level for the saved models.
+#:
+#: An unconstrained Random Forest on 69,000 rows is enormous -- the tuned
+#: cancellation model is close to 500 MB uncompressed. Level 3 cuts that about
+#: fivefold with no effect on the predictions at all; the only cost is a
+#: slightly slower load, paid once per process because the service caches it.
+COMPRESS = 3
+
 #: The occupancy test set is the last few months of the series. A random split
 #: would let the model see the future while predicting the past.
 OCCUPANCY_TEST_MONTHS = 4
@@ -171,6 +179,7 @@ def train_cancellation(df: pd.DataFrame, quick: bool = False) -> dict:
             "trained_at": pd.Timestamp.now().isoformat(),
         },
         CANCELLATION_MODEL_PATH,
+        compress=COMPRESS,
     )
     log(f"  saved -> {CANCELLATION_MODEL_PATH.name}")
 
@@ -238,6 +247,7 @@ def train_adr(df: pd.DataFrame, quick: bool = False) -> dict:
             "trained_at": pd.Timestamp.now().isoformat(),
         },
         ADR_MODEL_PATH,
+        compress=COMPRESS,
     )
     log(f"  saved -> {ADR_MODEL_PATH.name}")
 
@@ -314,6 +324,7 @@ def train_occupancy(raw: pd.DataFrame) -> dict:
             "trained_at": pd.Timestamp.now().isoformat(),
         },
         OCCUPANCY_MODEL_PATH,
+        compress=COMPRESS,
     )
     log(f"  saved -> {OCCUPANCY_MODEL_PATH.name}")
 
