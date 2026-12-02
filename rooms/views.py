@@ -140,3 +140,4 @@ def room_type_edit(request, pk: int):
         "rooms/room_type_form.html",
         {"form": form, "title": f"Edit {room_type.name}", "room_type": room_type},
     )
+Add explanatory comments to room management views
