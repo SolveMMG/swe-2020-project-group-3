@@ -1,4 +1,4 @@
-"""Guest registration form."""
+#Guest registration form.
 
 from django import forms
 
