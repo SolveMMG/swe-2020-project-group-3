@@ -183,7 +183,56 @@ Full working, with explanations and plots at every step, is in
 
 ### Results
 
-<!-- METRICS_TABLE -->
+All figures are on a held-out test set, with the leaky columns removed. Training scores
+are shown alongside test scores so the overfitting gap is visible.
+
+| Task | Model chosen | Test result | Training score |
+|---|---|---|---|
+| **Cancellation** | Random Forest (tuned) | **ROC-AUC 0.901**, accuracy 0.835, precision 0.769, recall 0.576, F1 0.659 | accuracy 0.924 |
+| **Revenue (ADR)** | Random Forest | **R² 0.868**, RMSE 18.38, MAE 11.17 | R² 0.961 |
+| **Occupancy** | Random Forest, time-based split | **RMSE 7.16 rooms**, MAE 5.09, R² 0.880 | RMSE 10.26, R² 0.961 |
+| **Staffing** | Rule-based ratios | 1 housekeeper per 15 occupied rooms | — |
+
+#### All models compared — cancellation
+
+Selected on ROC-AUC. Ranked best to worst:
+
+| Model | Train acc. | Test acc. | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|---|
+| **Random Forest** | 0.9233 | 0.8358 | 0.7707 | 0.5789 | 0.6612 | **0.9013** |
+| Gradient Boosting | 0.8178 | 0.8168 | 0.7255 | 0.5439 | 0.6217 | 0.8732 |
+| Decision Tree | 0.8279 | 0.8203 | 0.6974 | 0.6198 | 0.6563 | 0.8727 |
+| KNN (baseline) | 0.8269 | 0.7999 | 0.6834 | 0.5166 | 0.5884 | 0.8375 |
+| Logistic Regression | 0.7502 | 0.7460 | 0.5283 | 0.7690 | 0.6263 | 0.8340 |
+| Naive Bayes (baseline) | 0.7346 | 0.7314 | 0.5382 | 0.2099 | 0.3020 | 0.7308 |
+
+Tuned with `GridSearchCV` (3-fold, ROC-AUC, training set only) over `n_estimators`,
+`max_depth` and `min_samples_leaf`. Best: `n_estimators=500, max_depth=None,
+min_samples_leaf=2`, cross-validated AUC 0.898. Tuning moved the test AUC from 0.9013 to
+0.9014 — the honest outcome for a Random Forest, whose defaults are already strong.
+
+Two things to read in that table. **Logistic Regression has the best recall (0.769) and
+the worst precision (0.528)** — `class_weight="balanced"` makes it flag far more bookings,
+catching more real cancellations at the cost of false alarms. **Naive Bayes is worst**, as
+expected: it assumes features are independent, and lead time, deposit type and market
+segment are clearly entangled.
+
+#### All models compared — revenue
+
+| Model | Train R² | Test R² | RMSE | MAE |
+|---|---|---|---|---|
+| **Random Forest** | 0.9614 | **0.8680** | 18.38 | 11.17 |
+| Decision Tree | 0.8047 | 0.7769 | 23.89 | 15.59 |
+| Gradient Boosting | 0.7560 | 0.7515 | 25.22 | 17.84 |
+
+#### Data used
+
+119,390 raw rows → **86,637 after cleaning**. Removed: 31,926 exact duplicates, 645
+zero-night bookings, 180 with no guests, 1 negative rate, 1 rate above 1,000. Filled: 488
+missing countries, 4 missing child counts, and the agent/company IDs.
+
+Deduplication moves the cancellation rate from 37.0% to 27.7%, so the predicted
+probabilities are calibrated to the deduplicated population.
 
 ### 1. Cancellation prediction — classification
 
