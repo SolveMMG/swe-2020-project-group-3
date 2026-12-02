@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Dashboard | Serenity Grand Hotel{% endblock %}
+{% block heading %}Dashboard <span class="text-muted fw-normal fs-6">{{ today|date:"l, j F Y" }}</span>{% endblock %}
+
+{% block content %}
+{% include "partials/model_warning.html" %}
+
+<!-- ---------- Key figures ---------- -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="stat-label">Occupancy now</div>
+          <div class="stat-value">{{ occupancy_percent }}%</div>
+          <div class="stat-meta">{{ occupied_rooms }} of {{ total_rooms }} rooms</div>
+        </div>
+        <i class="bi bi-door-closed stat-icon"></i>
+      </div>
+      <div class="progress mt-2" style="height:5px;">
+        <div class="progress-bar" style="width: {{ occupancy_percent }}%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="stat-label">Arrivals today</div>
+          <div class="stat-value">{{ arrivals|length }}</div>
+          <div class="stat-meta">{{ departures|length }} departure{{ departures|length|pluralize }}</div>
+        </div>
+        <i class="bi bi-box-arrow-in-right stat-icon"></i>
+      </div>
+    </div>
+  </div>
+
+  {% if is_manager %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="stat-label">Revenue this month</div>
+          <div class="stat-value">{{ revenue_this_month|floatformat:0|intcomma }}</div>
+          <div class="stat-meta">KSh &middot; {{ outstanding|floatformat:0|intcomma }} outstanding</div>
+        </div>
+        <i class="bi bi-cash-coin stat-icon"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="stat-label">Cancellation rate</div>
+          <div class="stat-value">{{ cancellation_rate }}%</div>
+          <div class="stat-meta">{{ high_risk_count }} high-risk upcoming</div>
+        </div>
+        <i class="bi bi-x-circle stat-icon"></i>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="stat-label">In house</div>
+          <div class="stat-value">{{ in_house_count }}</div>
+          <div class="stat-meta">guests currently staying</div>
+        </div>
+        <i class="bi bi-people stat-icon"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="stat-label">Open housekeeping</div>
+          <div class="stat-value">{{ open_tasks }}</div>
+          <div class="stat-meta">task{{ open_tasks|pluralize }} outstanding</div>
+        </div>
+        <i class="bi bi-brush stat-icon"></i>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ---------- Forecast + room status ---------- -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">
+        <span>Occupancy forecast &mdash; next 30 days</span>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'analytics:forecast' %}">
+          Details &amp; staffing
+        </a>
+      </div>
+      <div class="card-body">
+        <div class="chart-box"><canvas id="forecastChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><span>Rooms by status</span></div>
+      <div class="card-body">
+        <div class="chart-box-sm"><canvas id="statusChart"></canvas></div>
+        <ul class="list-group list-group-flush mt-2 small">
+          {% for value, label in room_statuses %}
+            <li class="list-group-item d-flex justify-content-between px-0 py-1 border-0">
+              <span>{{ label }}</span>
+              <strong>{{ rooms_by_status|default_if_none:0|dictsort:0|length|default:0|stringformat:"s"|slice:"0:0" }}{{ rooms_by_status.items|length|slice:"0:0" }}{% for k, v in rooms_by_status.items %}{% if k == value %}{{ v }}{% endif %}{% endfor %}</strong>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- Arrivals / departures / high risk ---------- -->
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <span>Arrivals today</span>
+        <span class="badge text-bg-secondary">{{ arrivals|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Guest</th><th>Room type</th><th>Risk</th><th></th></tr></thead>
+          <tbody>
+          {% for reservation in arrivals %}
+            <tr>
+              <td>
+                <a href="{{ reservation.get_absolute_url }}">{{ reservation.guest.full_name }}</a>
+                <div class="text-muted small">{{ reservation.reference }}</div>
+              </td>
+              <td>{{ reservation.room_type.name }}</td>
+              <td>{% include "partials/risk_badge.html" with reservation=reservation %}</td>
+              <td class="text-end">
+                {% if reservation.can_check_in and is_receptionist %}
+                  <a class="btn btn-sm btn-outline-primary"
+                     href="{% url 'reservations:check_in' reservation.pk %}">Check in</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=4 message="No arrivals scheduled today." icon="calendar-x" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <span>Departures today</span>
+        <span class="badge text-bg-secondary">{{ departures|length }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Guest</th><th>Room</th><th></th></tr></thead>
+          <tbody>
+          {% for reservation in departures %}
+            <tr>
+              <td>
+                <a href="{{ reservation.get_absolute_url }}">{{ reservation.guest.full_name }}</a>
+                <div class="text-muted small">{{ reservation.reference }}</div>
+              </td>
+              <td>{{ reservation.room.number|default:"&mdash;" }}</td>
+              <td class="text-end">
+                {% if reservation.can_check_out and is_receptionist %}
+                  <a class="btn btn-sm btn-outline-success"
+                     href="{% url 'reservations:check_out' reservation.pk %}">Check out</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=3 message="No departures scheduled today." icon="calendar-x" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">
+        <span>High-risk bookings</span>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'analytics:high_risk' %}">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Guest</th><th>Arrives</th><th>Risk</th></tr></thead>
+          <tbody>
+          {% for reservation in high_risk %}
+            <tr>
+              <td>
+                <a href="{{ reservation.get_absolute_url }}">{{ reservation.guest.full_name }}</a>
+                <div class="text-muted small">{{ reservation.reference }}</div>
+              </td>
+              <td>{{ reservation.check_in|date:"d M" }}</td>
+              <td>{% include "partials/risk_badge.html" with reservation=reservation %}</td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=3 message="No high-risk bookings. Good news." icon="check-circle" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if is_manager %}
+      <div class="card-footer bg-white small text-muted">
+        Risk-adjusted revenue, next 30 days:
+        <strong class="text-dark">KSh {{ expected_revenue_30d|floatformat:0|intcomma }}</strong>
+        across {{ upcoming_count }} booking{{ upcoming_count|pluralize }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const forecast = {{ chart_data|safe }};
+  const statusData = {{ status_chart|safe }};
+
+  new Chart(document.getElementById('forecastChart'), {
+    type: 'line',
+    data: {
+      labels: forecast.labels,
+      datasets: [
+        {
+          label: 'Forecast occupancy',
+          data: forecast.predicted,
+          borderColor: '#0d5c63',
+          backgroundColor: 'rgba(13,92,99,0.12)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0
+        },
+        {
+          label: 'Already booked',
+          data: forecast.confirmed,
+          borderColor: '#f0a202',
+          borderDash: [5, 4],
+          fill: false,
+          tension: 0.3,
+          pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: {
+          beginAtZero: true,
+          suggestedMax: forecast.capacity,
+          title: { display: true, text: 'Rooms occupied' }
+        }
+      },
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+
+  new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: statusData.labels,
+      datasets: [{
+        data: statusData.values,
+        backgroundColor: ['#198754', '#0d6efd', '#ffc107', '#dc3545']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+    }
+  });
+</script>
+{% endblock %}
