@@ -40,7 +40,7 @@ application, scikit-learn for the models.
 
 | Feature | Where you see it |
 |---|---|
-| **Cancellation risk** | A coloured badge on every reservation list and detail page, plus a dedicated high-risk follow-up list |
+| **Cancellation risk** | A coloured badge on every reservation list and detail page, plus a follow-up worklist of upcoming bookings the model is uneasy about |
 | **Revenue estimate** | Predicted rate × nights on each booking, and risk-adjusted expected revenue for the next 30 days |
 | **Occupancy forecast** | A 30-day chart on the dashboard and a full forecast page |
 | **Staffing plan** | A day-by-day table of housekeepers, front desk and maintenance derived from the forecast |
@@ -254,8 +254,36 @@ ROOMS_PER_MAINTENANCE = 80        # plus one always on site
 
 ### How the app uses models trained on a different hotel
 
-The models learned from Portuguese hotels of 180–225 rooms in 2015–2017. This app is a
-50-room hotel running today. The forecast bridges that gap in three steps:
+The models learned from Portuguese hotels of 180–225 rooms in 2015–2017, pricing in
+euros. This app is a 50-room hotel running today and quoting Kenyan shillings. Two
+separate gaps have to be bridged.
+
+#### Price scale
+
+`adr` is an input to the cancellation model and the target of the revenue model. In
+training it ranged from roughly 0 to 400 (euros); this hotel's rooms are 4,500 to 32,000
+(shillings). Passing 7,200 straight through would put every booking far outside anything
+the models saw — they would all fall down the same "extremely expensive" branch and the
+predictions would be meaningless.
+
+Rather than hard-code an exchange rate, `analytics.ml_service.price_scale()` **calibrates**
+the factor: this hotel's median room price divided by the median rate the revenue model
+was trained on. That lines the two price levels up in real terms, so a mid-range room
+here maps onto a mid-range room there, and the model contributes what it is genuinely
+good at — the *relative* difference between a suite and a single, or peak and off-peak.
+
+```
+hotel median room price   KSh 7,200
+model median ADR                95      ->  scale = 75.8
+```
+
+Rates are divided by the scale on the way in and multiplied by it on the way out. If
+your hotel's prices and the training data share a currency, the scale comes out near 1
+on its own — nothing to configure.
+
+#### Occupancy
+
+The forecast bridges the size and date gap in three steps:
 
 1. **Borrow the seasonal shape** — for each future date, take lag features from the
    equivalent day-of-year in the training series, while using the *real* calendar
@@ -345,6 +373,14 @@ before `ml/train.py` has ever been run.
 - **Feature importance favours high-cardinality columns.** Impurity-based importance
   overstates features like `country` that have many distinct values. Permutation
   importance would rank them more fairly.
+- **The `country` feature does not transfer to this hotel.** It is one of the model's
+  stronger signals — in the training data, *domestic* (Portuguese) guests cancel far more
+  than overseas ones, who have committed flights. But `KEN` never appears in the training
+  set, so the encoder treats Kenyan guests as an unknown category and the domestic-guest
+  signal is simply lost. The model still works well on the features that do transfer
+  (lead time, deposit type, special requests, rate), but this is a real reason the risk
+  scores here skew lower than the dataset's own cancellation rate would suggest. It would
+  resolve itself once the hotel has enough of its own bookings to retrain on.
 - **Occupancy forecasts degrade with horizon.** The model leans on recent occupancy, so
   it is strongest over short horizons.
 - **Deduplication changes the base rate.** Dropping 32,000 exact duplicates moves the

@@ -261,7 +261,10 @@ def clean(df: pd.DataFrame, drop_duplicates: bool = True) -> tuple[pd.DataFrame,
 # Preprocessing
 # --------------------------------------------------------------------------
 def build_preprocessor(
-    numeric: list[str], categorical: list[str], scale: bool = False
+    numeric: list[str],
+    categorical: list[str],
+    scale: bool = False,
+    dense: bool = False,
 ) -> ColumnTransformer:
     """
     Build the ColumnTransformer that turns a raw booking row into a feature
@@ -274,6 +277,10 @@ def build_preprocessor(
 
     ``scale=True`` is for Logistic Regression and KNN, which need comparable
     feature magnitudes. Trees do not, so they skip it.
+
+    ``dense=True`` forces a dense matrix out of the one-hot encoder. Most
+    estimators accept the sparse matrix and are faster for it, but GaussianNB
+    rejects sparse input outright, so it needs this.
     """
     numeric_steps: list[tuple[str, object]] = [
         ("impute", SimpleImputer(strategy="median"))
@@ -294,7 +301,11 @@ def build_preprocessor(
                         # not crash the prediction.
                         (
                             "onehot",
-                            OneHotEncoder(handle_unknown="ignore", min_frequency=20),
+                            OneHotEncoder(
+                                handle_unknown="ignore",
+                                min_frequency=20,
+                                sparse_output=not dense,
+                            ),
                         ),
                     ]
                 ),
@@ -382,9 +393,16 @@ def build_classifiers() -> dict[str, Pipeline]:
                 ("model", KNeighborsClassifier(n_neighbors=15, n_jobs=-1)),
             ]
         ),
+        # GaussianNB cannot consume a sparse matrix, so this one pipeline asks
+        # the encoder for dense output.
         "Naive Bayes (baseline)": Pipeline(
             [
-                ("preprocessor", scaled()),
+                (
+                    "preprocessor",
+                    build_preprocessor(
+                        CANCEL_NUMERIC, CANCEL_CATEGORICAL, scale=True, dense=True
+                    ),
+                ),
                 ("model", GaussianNB()),
             ]
         ),

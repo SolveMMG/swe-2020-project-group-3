@@ -79,7 +79,16 @@ class FeatureMappingTestCase(MLServiceTestBase):
         self.assertEqual(features["arrival_date_day_of_month"], 1)
         self.assertEqual(features["reserved_room_type"], "B")
         self.assertEqual(features["country"], "KEN")
-        self.assertEqual(features["adr"], 7500.0)
+        # `adr` is converted onto the models' price scale before it is handed
+        # over -- the models were trained on euro prices, this hotel quotes
+        # shillings. See ml_service.price_scale().
+        self.assertAlmostEqual(
+            features["adr"], 7500.0 / ml_service.price_scale(), places=4
+        )
+        self.assertLess(
+            features["adr"], 1000,
+            "converted ADR must land inside the range the models were trained on",
+        )
 
     def test_weekend_and_week_nights_split_correctly(self):
         # 2026-06-01 is a Monday, so a 4-night stay has no Fri/Sat night.
@@ -119,6 +128,50 @@ class FeatureMappingTestCase(MLServiceTestBase):
         )
         features = ml_service.reservation_features(self.reservation)
         self.assertEqual(features["previous_cancellations"], 1)
+
+
+class PriceScaleTestCase(MLServiceTestBase):
+    """
+    The hotel prices in shillings; the models were trained on euros. Getting
+    this conversion wrong silently pushes every booking outside the range the
+    models ever saw, so it is worth testing directly.
+    """
+
+    def test_conversion_round_trips(self):
+        original = Decimal("7200.00")
+        converted = ml_service.to_model_price(original)
+        back = ml_service.to_hotel_price(converted)
+        self.assertAlmostEqual(float(back), float(original), places=2)
+
+    def test_converted_rate_lands_in_the_training_range(self):
+        for rate in [4500, 7200, 18000, 32000]:
+            converted = ml_service.to_model_price(rate)
+            self.assertGreater(converted, 0)
+            self.assertLess(
+                converted, 1000,
+                f"KSh {rate} converted to {converted:.1f}, outside the trained range",
+            )
+
+    def test_scale_falls_back_when_no_rooms_exist(self):
+        """A brand-new install has no rooms yet; the scale must still be usable."""
+        self.assertEqual(Room.objects.count(), 0)
+        ml_service.price_scale.cache_clear()
+        self.assertGreater(ml_service.price_scale(), 0)
+
+    def test_scale_is_calibrated_from_the_hotels_own_prices(self):
+        if not ml_service.models_available()["revenue"]:
+            self.skipTest("revenue model not trained yet")
+        for number in range(601, 606):
+            Room.objects.create(number=str(number), floor=6, room_type=self.room_type)
+        ml_service.price_scale.cache_clear()
+
+        median_model_rate = ml_service.adr_bundle()["median_adr"]
+        expected = float(self.room_type.base_price) / median_model_rate
+        self.assertAlmostEqual(ml_service.price_scale(), expected, places=4)
+
+    def test_zero_and_none_convert_safely(self):
+        self.assertEqual(ml_service.to_model_price(0), 0.0)
+        self.assertEqual(ml_service.to_model_price(None), 0.0)
 
 
 class RiskBandTestCase(TestCase):
