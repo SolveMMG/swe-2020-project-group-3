@@ -1,0 +1,192 @@
+/* Hotel & Accommodation Management System -- shared styling.
+   Built on top of Bootstrap 5; this file only adds the app shell, the
+   sidebar and a few small components Bootstrap does not provide. */
+
+:root {
+  --sidebar-width: 250px;
+  --brand: #0d5c63;
+  --brand-dark: #094147;
+  --brand-light: #e8f2f3;
+  --surface: #f5f7f9;
+}
+
+body {
+  background: var(--surface);
+  font-size: 0.925rem;
+}
+
+/* ---------- App shell ---------- */
+.app-shell { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width);
+  background: var(--brand-dark);
+  color: #cfe3e5;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  padding: 1.1rem 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sidebar-nav { padding: 0.75rem 0.5rem 2rem; }
+
+.nav-section {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7fa5a9;
+  padding: 1rem 0.75rem 0.35rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 1px;
+  border-radius: 0.4rem;
+  color: #cfe3e5;
+  text-decoration: none;
+  transition: background 0.12s ease;
+}
+.nav-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.nav-item.active { background: var(--brand); color: #fff; font-weight: 500; }
+.nav-item i { width: 1.1rem; text-align: center; }
+
+.main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid #dee2e6;
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.topbar-title { font-size: 1.15rem; font-weight: 600; margin: 0; flex: 1 1 auto; }
+.topbar-right { display: flex; align-items: center; }
+
+.content { padding: 1.5rem; flex: 1 1 auto; }
+
+@media (max-width: 991.98px) {
+  .sidebar {
+    position: fixed;
+    z-index: 1040;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  .sidebar.open { transform: translateX(0); }
+}
+
+/* ---------- Stat tiles ---------- */
+.stat-card {
+  background: #fff;
+  border: 1px solid #e3e8ec;
+  border-radius: 0.6rem;
+  padding: 1rem 1.1rem;
+  height: 100%;
+}
+.stat-card .stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6c757d;
+  margin-bottom: 0.3rem;
+}
+.stat-card .stat-value { font-size: 1.6rem; font-weight: 600; line-height: 1.1; }
+.stat-card .stat-meta { font-size: 0.8rem; color: #6c757d; margin-top: 0.25rem; }
+.stat-card .stat-icon { font-size: 1.5rem; opacity: 0.25; }
+
+/* ---------- Cards and tables ---------- */
+.card { border: 1px solid #e3e8ec; border-radius: 0.6rem; }
+.card-header {
+  background: #fff;
+  border-bottom: 1px solid #e9edf0;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.table > :not(caption) > * > * { padding: 0.55rem 0.6rem; }
+.table thead th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6c757d;
+  font-weight: 600;
+  border-bottom-width: 1px;
+}
+
+/* ---------- Risk badges ---------- */
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.risk-low    { background: #d9f2e4; color: #11633c; }
+.risk-medium { background: #fdf0d2; color: #85590a; }
+.risk-high   { background: #fadcdc; color: #8c1c1c; }
+.risk-none   { background: #eceff1; color: #6c757d; }
+
+/* ---------- Room status grid ---------- */
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.6rem;
+}
+.room-tile {
+  border: 1px solid #e3e8ec;
+  border-left-width: 4px;
+  border-radius: 0.45rem;
+  padding: 0.6rem;
+  background: #fff;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+.room-tile:hover { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+.room-tile .room-number { font-weight: 600; font-size: 1rem; }
+.room-tile .room-meta { font-size: 0.73rem; color: #6c757d; }
+.room-tile.status-available   { border-left-color: #198754; }
+.room-tile.status-occupied    { border-left-color: #0d6efd; }
+.room-tile.status-cleaning    { border-left-color: #ffc107; }
+.room-tile.status-maintenance { border-left-color: #dc3545; }
+
+/* ---------- Charts ---------- */
+.chart-box { position: relative; height: 280px; }
+.chart-box-sm { position: relative; height: 220px; }
+
+/* ---------- Forms ---------- */
+.form-text { font-size: 0.78rem; }
+.required-marker { color: #dc3545; }
+
+/* ---------- Printable invoice ---------- */
+@media print {
+  .sidebar, .topbar, .no-print { display: none !important; }
+  .content { padding: 0; }
+  body { background: #fff; }
+  .card { border: none; }
+}
