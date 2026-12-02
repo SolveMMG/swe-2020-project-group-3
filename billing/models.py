@@ -5,6 +5,9 @@ from decimal import Decimal
 from django.db import models
 from django.utils import timezone
 
+#: Rounding unit for every monetary figure on an invoice. Money is handled as
+#: Decimal throughout, never float, so that totals add up exactly; this is the
+#: quantum each computed total is rounded to.
 PENNY = Decimal("0.01")
 
 
@@ -69,19 +72,23 @@ class Invoice(models.Model):
     # -- Money ----------------------------------------------------------
     @property
     def subtotal(self) -> Decimal:
+        """Every line item added up, before tax."""
         total = sum((item.line_total for item in self.items.all()), Decimal("0"))
         return total.quantize(PENNY)
 
     @property
     def tax_amount(self) -> Decimal:
+        """VAT on the subtotal, at this invoice's own stored rate."""
         return (self.subtotal * self.tax_rate / Decimal("100")).quantize(PENNY)
 
     @property
     def total(self) -> Decimal:
+        """What the stay costs in full: subtotal plus tax."""
         return (self.subtotal + self.tax_amount).quantize(PENNY)
 
     @property
     def amount_paid(self) -> Decimal:
+        """Every payment received against this invoice, added up."""
         total = sum((p.amount for p in self.payments.all()), Decimal("0"))
         return total.quantize(PENNY)
 
@@ -92,10 +99,12 @@ class Invoice(models.Model):
 
     @property
     def is_settled(self) -> bool:
+        """True once nothing is owed. Uses <= so an overpayment still counts."""
         return self.balance <= Decimal("0")
 
     @property
     def status_colour(self) -> str:
+        """Bootstrap contextual class for this invoice's status badge."""
         return self.STATUS_COLOURS.get(self.status, "secondary")
 
     def refresh_status(self) -> None:
