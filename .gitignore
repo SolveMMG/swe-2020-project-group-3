@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+/media/
+/staticfiles/
+*.log
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ML artefacts (regenerate with: python ml/train.py)
+ml/models/*.joblib
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
