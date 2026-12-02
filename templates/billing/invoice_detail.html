@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ invoice.number }}{% endblock %}
+{% block heading %}
+  Invoice {{ invoice.number }}
+  <span class="badge text-bg-{{ invoice.status_colour }}">{{ invoice.get_status_display }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex gap-2 mb-3">
+  <a class="btn btn-sm btn-outline-dark" href="{% url 'billing:invoice_print' invoice.pk %}" target="_blank">
+    <i class="bi bi-printer"></i> Printable invoice
+  </a>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ invoice.reservation.get_absolute_url }}">
+    <i class="bi bi-journal-text"></i> Booking {{ invoice.reservation.reference }}
+  </a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header"><span>Charges</span></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Category</th><th>Description</th><th class="text-end">Qty</th>
+                     <th class="text-end">Unit price</th><th class="text-end">Line total</th></tr></thead>
+          <tbody>
+          {% for item in invoice.items.all %}
+            <tr>
+              <td><span class="badge text-bg-light border">{{ item.get_category_display }}</span></td>
+              <td>{{ item.description }}</td>
+              <td class="text-end">{{ item.quantity|floatformat:"-2" }}</td>
+              <td class="text-end">{{ item.unit_price|floatformat:2|intcomma }}</td>
+              <td class="text-end">{{ item.line_total|floatformat:2|intcomma }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+          <tfoot class="table-light">
+            <tr><td colspan="4" class="text-end">Subtotal</td>
+                <td class="text-end">{{ invoice.subtotal|floatformat:2|intcomma }}</td></tr>
+            <tr><td colspan="4" class="text-end">Tax ({{ invoice.tax_rate|floatformat:"-2" }}%)</td>
+                <td class="text-end">{{ invoice.tax_amount|floatformat:2|intcomma }}</td></tr>
+            <tr class="fw-bold"><td colspan="4" class="text-end">Total</td>
+                <td class="text-end">KSh {{ invoice.total|floatformat:2|intcomma }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>Payments received</span></div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Date</th><th>Method</th><th>Reference</th>
+                     <th>Taken by</th><th class="text-end">Amount</th></tr></thead>
+          <tbody>
+          {% for payment in invoice.payments.all %}
+            <tr>
+              <td>{{ payment.received_at|date:"d M Y H:i" }}</td>
+              <td><span class="badge text-bg-light border">{{ payment.get_method_display }}</span></td>
+              <td class="small text-muted">{{ payment.reference|default:"&mdash;" }}</td>
+              <td class="small">{{ payment.received_by.get_full_name|default:payment.received_by.username|default:"&mdash;" }}</td>
+              <td class="text-end">{{ payment.amount|floatformat:2|intcomma }}</td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=5 message="No payments recorded yet." icon="cash" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between"><span class="text-muted">Total</span>
+          <strong>KSh {{ invoice.total|floatformat:2|intcomma }}</strong></div>
+        <div class="d-flex justify-content-between"><span class="text-muted">Paid</span>
+          <strong class="text-success">KSh {{ invoice.amount_paid|floatformat:2|intcomma }}</strong></div>
+        <hr class="my-2">
+        <div class="d-flex justify-content-between fs-5"><span>Balance</span>
+          <strong class="{% if invoice.is_settled %}text-success{% else %}text-danger{% endif %}">
+            KSh {{ invoice.balance|floatformat:2|intcomma }}
+          </strong></div>
+      </div>
+    </div>
+
+    {% if not invoice.is_settled and is_receptionist %}
+    <div class="card mb-3">
+      <div class="card-header"><span>Record a payment</span></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'billing:payment_create' invoice.pk %}" novalidate>
+          {% csrf_token %}
+          {% for field in payment_form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+          <button class="btn btn-primary w-100" type="submit">
+            <i class="bi bi-cash-coin"></i> Record payment
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if is_receptionist and invoice.status != 'paid' %}
+    <div class="card">
+      <div class="card-header"><span>Add an extra charge</span></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'billing:item_create' invoice.pk %}" novalidate>
+          {% csrf_token %}
+          {% for field in item_form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+          <button class="btn btn-outline-secondary w-100" type="submit">
+            <i class="bi bi-plus-lg"></i> Add charge
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

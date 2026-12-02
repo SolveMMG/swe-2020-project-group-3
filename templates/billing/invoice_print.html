@@ -1,0 +1,110 @@
+{% load humanize %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Invoice {{ invoice.number }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#fff; font-size: 0.9rem; }
+    .invoice-wrap { max-width: 800px; margin: 2rem auto; }
+    @media print { .no-print { display:none; } .invoice-wrap { margin: 0; } }
+  </style>
+</head>
+<body>
+<div class="invoice-wrap">
+  <div class="no-print mb-3 d-flex gap-2">
+    <button class="btn btn-sm btn-primary" onclick="window.print()">Print</button>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'billing:invoice_detail' invoice.pk %}">Back</a>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+    <div>
+      <h2 class="mb-0">Serenity Grand Hotel</h2>
+      <div class="text-muted small">
+        Mombasa Road, Nairobi, Kenya<br>
+        +254 20 000 0000 &middot; billing@serenitygrand.example
+      </div>
+    </div>
+    <div class="text-end">
+      <h4 class="mb-0">INVOICE</h4>
+      <div class="fw-semibold">{{ invoice.number }}</div>
+      <div class="text-muted small">Issued {{ invoice.issued_at|date:"d M Y" }}</div>
+    </div>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-6">
+      <div class="text-muted small text-uppercase">Billed to</div>
+      <strong>{{ invoice.reservation.guest.full_name }}</strong><br>
+      <span class="small">
+        {{ invoice.reservation.guest.get_id_type_display }}: {{ invoice.reservation.guest.id_number }}<br>
+        {% if invoice.reservation.guest.address %}{{ invoice.reservation.guest.address }}<br>{% endif %}
+        {{ invoice.reservation.guest.phone }}
+        {% if invoice.reservation.guest.email %}<br>{{ invoice.reservation.guest.email }}{% endif %}
+      </span>
+    </div>
+    <div class="col-6 text-end">
+      <div class="text-muted small text-uppercase">Stay</div>
+      <span class="small">
+        Booking {{ invoice.reservation.reference }}<br>
+        {% if invoice.reservation.room %}Room {{ invoice.reservation.room.number }} &middot; {% endif %}
+        {{ invoice.reservation.room_type.name }}<br>
+        {{ invoice.reservation.check_in|date:"d M Y" }} &rarr; {{ invoice.reservation.check_out|date:"d M Y" }}<br>
+        {{ invoice.reservation.nights }} night{{ invoice.reservation.nights|pluralize }},
+        {{ invoice.reservation.total_guests }} guest{{ invoice.reservation.total_guests|pluralize }}
+      </span>
+    </div>
+  </div>
+
+  <table class="table table-sm">
+    <thead class="table-light">
+      <tr><th>Description</th><th class="text-end">Qty</th>
+          <th class="text-end">Unit price</th><th class="text-end">Amount</th></tr>
+    </thead>
+    <tbody>
+    {% for item in invoice.items.all %}
+      <tr>
+        <td>{{ item.description }}<div class="text-muted small">{{ item.get_category_display }}</div></td>
+        <td class="text-end">{{ item.quantity|floatformat:"-2" }}</td>
+        <td class="text-end">{{ item.unit_price|floatformat:2|intcomma }}</td>
+        <td class="text-end">{{ item.line_total|floatformat:2|intcomma }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3" class="text-end">Subtotal</td>
+          <td class="text-end">{{ invoice.subtotal|floatformat:2|intcomma }}</td></tr>
+      <tr><td colspan="3" class="text-end">VAT ({{ invoice.tax_rate|floatformat:"-2" }}%)</td>
+          <td class="text-end">{{ invoice.tax_amount|floatformat:2|intcomma }}</td></tr>
+      <tr class="fw-bold border-top"><td colspan="3" class="text-end">Total due</td>
+          <td class="text-end">KSh {{ invoice.total|floatformat:2|intcomma }}</td></tr>
+      <tr><td colspan="3" class="text-end">Paid</td>
+          <td class="text-end">{{ invoice.amount_paid|floatformat:2|intcomma }}</td></tr>
+      <tr class="fw-bold"><td colspan="3" class="text-end">Balance</td>
+          <td class="text-end">KSh {{ invoice.balance|floatformat:2|intcomma }}</td></tr>
+    </tfoot>
+  </table>
+
+  {% if invoice.payments.all %}
+    <h6 class="mt-4">Payments received</h6>
+    <table class="table table-sm">
+      <thead class="table-light"><tr><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+      {% for payment in invoice.payments.all %}
+        <tr>
+          <td>{{ payment.received_at|date:"d M Y" }}</td>
+          <td>{{ payment.get_method_display }}</td>
+          <td class="small text-muted">{{ payment.reference|default:"&mdash;" }}</td>
+          <td class="text-end">{{ payment.amount|floatformat:2|intcomma }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  <p class="text-center text-muted small mt-5 pt-3 border-top">
+    Thank you for staying with us. Printed {{ today|date:"d M Y" }}.
+  </p>
+</div>
+</body>
+</html>

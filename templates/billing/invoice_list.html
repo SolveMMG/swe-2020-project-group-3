@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Billing{% endblock %}
+{% block heading %}Invoices{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-label">Total outstanding</div>
+      <div class="stat-value">KSh {{ outstanding|floatformat:0|intcomma }}</div>
+      <div class="stat-meta">across all unsettled invoices</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm"
+               placeholder="Invoice number, booking reference or guest">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="submit">Filter</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'billing:invoice_list' %}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span>{{ page_obj.paginator.count }} invoice{{ page_obj.paginator.count|pluralize }}</span></div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr><th>Invoice</th><th>Guest</th><th>Booking</th><th>Issued</th>
+            <th class="text-end">Total</th><th class="text-end">Paid</th>
+            <th class="text-end">Balance</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+      {% for invoice in invoices %}
+        <tr>
+          <td><a href="{% url 'billing:invoice_detail' invoice.pk %}" class="fw-semibold">{{ invoice.number }}</a></td>
+          <td>{{ invoice.reservation.guest.full_name }}</td>
+          <td><a href="{{ invoice.reservation.get_absolute_url }}">{{ invoice.reservation.reference }}</a></td>
+          <td>{{ invoice.issued_at|date:"d M Y" }}</td>
+          <td class="text-end">{{ invoice.total|floatformat:2|intcomma }}</td>
+          <td class="text-end">{{ invoice.amount_paid|floatformat:2|intcomma }}</td>
+          <td class="text-end fw-semibold">{{ invoice.balance|floatformat:2|intcomma }}</td>
+          <td><span class="badge text-bg-{{ invoice.status_colour }}">{{ invoice.get_status_display }}</span></td>
+        </tr>
+      {% empty %}
+        {% include "partials/empty.html" with colspan=8 message="No invoices yet. They are raised at check-out." icon="receipt" %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body pt-2">{% include "partials/pagination.html" %}</div>
+</div>
+{% endblock %}

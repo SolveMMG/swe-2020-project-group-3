@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}High-risk bookings{% endblock %}
+{% block heading %}Bookings at risk of cancellation{% endblock %}
+
+{% block content %}
+{% include "partials/model_warning.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-label">Bookings flagged</div>
+      <div class="stat-value">{{ count }}</div>
+      <div class="stat-meta">arriving from today onwards</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-label">Revenue at stake</div>
+      <div class="stat-value">KSh {{ gross_value|floatformat:0|intcomma }}</div>
+      <div class="stat-meta">face value of these bookings</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-label">Expected to be lost</div>
+      <div class="stat-value text-danger">KSh {{ at_risk_value|floatformat:0|intcomma }}</div>
+      <div class="stat-meta">face value &times; cancellation probability</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body d-flex gap-2 align-items-center">
+    <span class="small text-muted me-2">Show:</span>
+    <div class="btn-group btn-group-sm">
+      <a class="btn btn-outline-danger {% if band == 'high' %}active{% endif %}" href="?band=high">
+        High ({{ thresholds.high|floatformat:2 }}+)
+      </a>
+      <a class="btn btn-outline-warning {% if band == 'medium' %}active{% endif %}" href="?band=medium">
+        Medium ({{ thresholds.medium|floatformat:2 }}&ndash;{{ thresholds.high|floatformat:2 }})
+      </a>
+      <a class="btn btn-outline-secondary {% if band == 'all' %}active{% endif %}" href="?band=all">
+        All scored bookings
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span>Follow-up list</span></div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr><th>Risk</th><th>Reference</th><th>Guest</th><th>Arrives</th><th>Lead time</th>
+            <th>Nights</th><th>Deposit</th><th>Segment</th><th class="text-end">Value</th></tr>
+      </thead>
+      <tbody>
+      {% for reservation in bookings %}
+        <tr>
+          <td>{% include "partials/risk_badge.html" with reservation=reservation %}</td>
+          <td><a href="{{ reservation.get_absolute_url }}" class="fw-semibold">{{ reservation.reference }}</a></td>
+          <td>{{ reservation.guest.full_name }}
+            <div class="text-muted small">{{ reservation.guest.phone }}</div></td>
+          <td>{{ reservation.check_in|date:"d M Y" }}</td>
+          <td>{{ reservation.lead_time }} day{{ reservation.lead_time|pluralize }}</td>
+          <td>{{ reservation.nights }}</td>
+          <td>
+            {% if reservation.deposit_type == 'No Deposit' %}
+              <span class="badge text-bg-warning">No deposit</span>
+            {% else %}
+              <span class="badge text-bg-light border">{{ reservation.get_deposit_type_display }}</span>
+            {% endif %}
+          </td>
+          <td class="small">{{ reservation.get_market_segment_display }}</td>
+          <td class="text-end">KSh {{ reservation.room_charge|floatformat:0|intcomma }}</td>
+        </tr>
+      {% empty %}
+        {% include "partials/empty.html" with colspan=9 message="No bookings in this risk band." icon="check-circle" %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white small text-muted">
+    Scores come from the cancellation model, which only sees information known at
+    booking time. A booking is <strong>high risk</strong> above
+    {{ thresholds.high|floatformat:2 }} and <strong>medium</strong> above
+    {{ thresholds.medium|floatformat:2 }}. Long lead times, no deposit and
+    agent-channel bookings are the usual drivers &mdash; a confirmation call or a
+    deposit request is the typical response.
+  </div>
+</div>
+{% endblock %}

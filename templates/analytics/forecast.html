@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Occupancy forecast{% endblock %}
+{% block heading %}Occupancy forecast &amp; staffing{% endblock %}
+
+{% block content %}
+{% include "partials/model_warning.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Average occupancy</div>
+      <div class="stat-value">{{ average_rate }}%</div>
+      <div class="stat-meta">over the next {{ days }} days</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Busiest night</div>
+      <div class="stat-value">{{ peak.predicted_rooms|floatformat:0 }}</div>
+      <div class="stat-meta">rooms on {{ peak.date|date:"d M" }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Peak staffing need</div>
+      <div class="stat-value">{{ peak_staff }}</div>
+      <div class="stat-meta">people on the busiest day</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Sellable rooms</div>
+      <div class="stat-value">{{ total_rooms }}</div>
+      <div class="stat-meta">excluding maintenance</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">
+    <span>Predicted rooms occupied</span>
+    <div class="btn-group btn-group-sm">
+      <a class="btn btn-outline-secondary {% if days == 14 %}active{% endif %}" href="?days=14">14 days</a>
+      <a class="btn btn-outline-secondary {% if days == 30 %}active{% endif %}" href="?days=30">30 days</a>
+      <a class="btn btn-outline-secondary {% if days == 60 %}active{% endif %}" href="?days=60">60 days</a>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="chart-box"><canvas id="occupancyChart"></canvas></div>
+  </div>
+  <div class="card-footer bg-white small text-muted">
+    <strong>Forecast</strong> is the higher of what is already booked and what the model
+    expects for the time of year. <strong>Already booked</strong> counts active reservations
+    discounted by each one's cancellation risk. <strong>Seasonal model</strong> is the
+    Random Forest's own estimate, scaled from the training hotel's capacity down to ours.
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><span>Staffing requirement</span></div>
+  <div class="card-body">
+    <div class="chart-box-sm"><canvas id="staffingChart"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span>Day-by-day plan</span></div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0 align-middle">
+      <thead>
+        <tr>
+          <th>Date</th><th>Day</th>
+          <th class="text-end">Booked</th><th class="text-end">Seasonal model</th>
+          <th class="text-end">Forecast</th><th class="text-end">Occupancy</th>
+          <th class="text-end">Housekeepers</th><th class="text-end">Front desk</th>
+          <th class="text-end">Maintenance</th><th class="text-end">Total staff</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in forecast %}
+        <tr{% if row.date|date:"w" == "0" or row.date|date:"w" == "6" %} class="table-light"{% endif %}>
+          <td>{{ row.date|date:"d M Y" }}</td>
+          <td class="text-muted small">{{ row.date|date:"D" }}</td>
+          <td class="text-end">{{ row.confirmed_rooms|floatformat:0 }}</td>
+          <td class="text-end text-muted">{{ row.seasonal_rooms|floatformat:0|default:"&mdash;" }}</td>
+          <td class="text-end fw-semibold">{{ row.predicted_rooms|floatformat:0 }}</td>
+          <td class="text-end">
+            <span class="badge text-bg-{% if row.occupancy_rate >= 85 %}danger{% elif row.occupancy_rate >= 60 %}warning{% else %}success{% endif %}">
+              {{ row.occupancy_rate }}%
+            </span>
+          </td>
+          <td class="text-end">{{ row.staffing.housekeepers }}</td>
+          <td class="text-end">{{ row.staffing.front_desk }}</td>
+          <td class="text-end">{{ row.staffing.maintenance }}</td>
+          <td class="text-end fw-semibold">{{ row.staffing.total_staff }}</td>
+        </tr>
+      {% empty %}
+        {% include "partials/empty.html" with colspan=10 message="No forecast available." icon="graph-up" %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white small text-muted">
+    Staffing ratios: one housekeeper per 15 occupied rooms; front desk cover by occupancy
+    band (1 up to 20 rooms, 2 to 50, 3 to 100, 4 above); one maintenance technician plus
+    one more per 80 rooms. Edit them in <code>ml/core.py</code>.
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const data = {{ chart_data|safe }};
+
+  new Chart(document.getElementById('occupancyChart'), {
+    type: 'line',
+    data: {
+      labels: data.labels,
+      datasets: [
+        { label: 'Forecast', data: data.predicted, borderColor: '#0d5c63',
+          backgroundColor: 'rgba(13,92,99,0.12)', fill: true, tension: 0.3, pointRadius: 0 },
+        { label: 'Already booked', data: data.confirmed, borderColor: '#f0a202',
+          borderDash: [5, 4], fill: false, tension: 0.3, pointRadius: 0 },
+        { label: 'Seasonal model', data: data.seasonal, borderColor: '#7b61a8',
+          borderDash: [2, 3], fill: false, tension: 0.3, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: { y: { beginAtZero: true, suggestedMax: data.capacity,
+                     title: { display: true, text: 'Rooms occupied' } } },
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+
+  new Chart(document.getElementById('staffingChart'), {
+    type: 'bar',
+    data: {
+      labels: data.labels,
+      datasets: [
+        { label: 'Housekeepers', data: data.housekeepers, backgroundColor: '#0d5c63' },
+        { label: 'Front desk', data: data.front_desk, backgroundColor: '#3a9ba3' },
+        { label: 'Maintenance', data: data.maintenance, backgroundColor: '#c9d9da' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true,
+                title: { display: true, text: 'Staff on duty' } } },
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+</script>
+{% endblock %}
