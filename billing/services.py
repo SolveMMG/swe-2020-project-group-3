@@ -17,7 +17,7 @@ MEAL_RATES = {
     "SC": Decimal("0.00"),
 }
 
-#: Per-night charge per reserved parking space.
+# Per-night charge per reserved parking space.
 PARKING_RATE_PER_NIGHT = Decimal("300.00")
 
 
