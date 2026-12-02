@@ -140,3 +140,10 @@ CURRENCY_SYMBOL = "KSh"
 #: Standard hotel check-in / check-out times, used when billing a stay.
 CHECK_IN_HOUR = 14
 CHECK_OUT_HOUR = 11
+
+#: Which dataset hotel profile this installation resembles, used for the
+#: seasonal shape of the occupancy forecast ("City Hotel" or "Resort Hotel").
+HOTEL_PROFILE = "City Hotel"
+
+#: Name shown in the sidebar and on invoices.
+HOTEL_NAME = "Serenity Grand Hotel"
