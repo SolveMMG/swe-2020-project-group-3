@@ -1,0 +1,9 @@
+{% comment %}Cancellation-risk badge. Pass `reservation`.{% endcomment %}
+{% if reservation.cancellation_risk is None %}
+  <span class="risk-badge risk-none" title="Not scored yet">n/a</span>
+{% else %}
+  <span class="risk-badge risk-{{ reservation.risk_band }}"
+        title="Model estimate: {{ reservation.risk_percent }}% chance of cancellation">
+    {{ reservation.risk_band }} {{ reservation.risk_percent }}%
+  </span>
+{% endif %}
