@@ -7,12 +7,12 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
-from accounts.permissions import any_staff_required, front_desk_required
+from accounts.permissions import front_desk_required
 from billing.forms import InvoiceItemForm, PaymentForm
 from billing.models import Invoice
 
 
-@any_staff_required
+@front_desk_required
 def invoice_list(request):
     invoices = Invoice.objects.select_related(
         "reservation", "reservation__guest"
@@ -51,7 +51,7 @@ def invoice_list(request):
     )
 
 
-@any_staff_required
+@front_desk_required
 def invoice_detail(request, pk: int):
     invoice = get_object_or_404(
         Invoice.objects.select_related("reservation", "reservation__guest"), pk=pk
@@ -67,7 +67,7 @@ def invoice_detail(request, pk: int):
     )
 
 
-@any_staff_required
+@front_desk_required
 def invoice_print(request, pk: int):
     """Printable version: no sidebar, no buttons."""
     invoice = get_object_or_404(
