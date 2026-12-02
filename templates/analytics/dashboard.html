@@ -114,10 +114,10 @@
       <div class="card-body">
         <div class="chart-box-sm"><canvas id="statusChart"></canvas></div>
         <ul class="list-group list-group-flush mt-2 small">
-          {% for value, label in room_statuses %}
+          {% for row in room_status_rows %}
             <li class="list-group-item d-flex justify-content-between px-0 py-1 border-0">
-              <span>{{ label }}</span>
-              <strong>{{ rooms_by_status|default_if_none:0|dictsort:0|length|default:0|stringformat:"s"|slice:"0:0" }}{{ rooms_by_status.items|length|slice:"0:0" }}{% for k, v in rooms_by_status.items %}{% if k == value %}{{ v }}{% endif %}{% endfor %}</strong>
+              <span><i class="bi bi-circle-fill text-{{ row.colour }} me-1 small"></i>{{ row.label }}</span>
+              <strong>{{ row.count }}</strong>
             </li>
           {% endfor %}
         </ul>
