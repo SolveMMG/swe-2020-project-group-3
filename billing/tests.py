@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.test import TestCase
 
 from billing.models import Invoice, InvoiceItem, Payment
@@ -177,11 +177,7 @@ class CheckOutFlowTestCase(TestCase):
 
         Role.ensure_groups()
         self.user = User.objects.create_user("front", password="pw")
-        self.user.groups.add(
-            __import__("django.contrib.auth.models", fromlist=["Group"]).Group.objects.get(
-                name=Role.RECEPTIONIST
-            )
-        )
+        self.user.groups.add(Group.objects.get(name=Role.RECEPTIONIST))
         self.room_type = RoomType.objects.create(
             name="Double", code="B", base_price=Decimal("7000.00"), capacity=2
         )
