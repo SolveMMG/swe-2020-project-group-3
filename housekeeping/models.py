@@ -86,10 +86,12 @@ class HousekeepingTask(models.Model):
 
     @property
     def status_colour(self) -> str:
+        """Bootstrap contextual class for this task's status badge."""
         return self.STATUS_COLOURS.get(self.status, "secondary")
 
     @property
     def is_open(self) -> bool:
+        """True while the job still needs doing, pending or in progress."""
         return self.status != self.Status.DONE
 
     def mark_done(self, user: User | None = None) -> None:
