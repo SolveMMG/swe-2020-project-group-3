@@ -543,7 +543,7 @@ def trim_occupancy_series(
 
 
 def _holiday_dates(years: range | list[int]) -> set:
-    """Portuguese public holidays -- the dataset's two hotels are in Portugal."""
+    """Portuguese Or Kenyan public holidays -- the dataset's two hotels are in Portugal."""
     try:
         import holidays as holidays_lib
 
