@@ -20,3 +20,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+Add explanatory comments to Django management utility
