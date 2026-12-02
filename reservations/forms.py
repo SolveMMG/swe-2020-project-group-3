@@ -1,4 +1,4 @@
-"""Reservation, check-in and cancellation forms."""
+#Reservation, check-in and cancellation forms
 
 from datetime import date
 
@@ -15,7 +15,7 @@ class ReservationForm(BootstrapFormMixin, forms.ModelForm):
 
     The form deliberately exposes the commercial fields (meal plan, deposit
     type, market segment, customer type) because they are both real hotel data
-    *and* inputs to the cancellation model. Lead time is not a field: it is
+    and inputs to the cancellation model. Lead time is not a field: it is
     derived from the booking date and the arrival date.
     """
 
