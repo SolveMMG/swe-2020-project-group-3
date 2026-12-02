@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Task {{ task.pk }}{% endblock %}
+{% block heading %}{{ task.get_kind_display }} &mdash; {{ task.room }}{% endblock %}
+
+{% block content %}
+<div class="row"><div class="col-lg-6">
+  <div class="card">
+    <div class="card-header">
+      <span>Task details</span>
+      <span class="badge text-bg-{{ task.status_colour }}">{{ task.get_status_display }}</span>
+    </div>
+    <ul class="list-group list-group-flush small">
+      <li class="list-group-item d-flex justify-content-between"><span>Room</span>
+        <strong><a href="{% url 'rooms:detail' task.room.pk %}">{{ task.room }}</a></strong></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Room type</span><strong>{{ task.room.room_type.name }}</strong></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Priority</span><strong>{{ task.get_priority_display }}</strong></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Assigned to</span>
+        <strong>{{ task.assigned_to.get_full_name|default:task.assigned_to.username|default:"Unassigned" }}</strong></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Raised</span><strong>{{ task.created_at|date:"d M Y H:i" }}</strong></li>
+      {% if task.completed_at %}
+        <li class="list-group-item d-flex justify-content-between"><span>Completed</span><strong>{{ task.completed_at|date:"d M Y H:i" }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Completed by</span>
+          <strong>{{ task.completed_by.get_full_name|default:task.completed_by.username|default:"&mdash;" }}</strong></li>
+      {% endif %}
+      {% if task.reservation %}
+        <li class="list-group-item d-flex justify-content-between"><span>Booking</span>
+          <strong><a href="{{ task.reservation.get_absolute_url }}">{{ task.reservation.reference }}</a></strong></li>
+      {% endif %}
+    </ul>
+    {% if task.notes %}
+      <div class="card-body border-top small"><div class="stat-label">Notes</div>{{ task.notes|linebreaksbr }}</div>
+    {% endif %}
+    <div class="card-body border-top d-flex gap-2">
+      {% if task.status == 'pending' %}
+        <form method="post" action="{% url 'housekeeping:start' task.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'housekeeping:detail' task.pk %}">
+          <button class="btn btn-sm btn-outline-primary" type="submit">Start</button>
+        </form>
+      {% endif %}
+      {% if task.status != 'done' %}
+        <form method="post" action="{% url 'housekeeping:complete' task.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'housekeeping:detail' task.pk %}">
+          <button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check-lg"></i> Mark done</button>
+        </form>
+      {% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'housekeeping:list' %}">Back to queue</a>
+    </div>
+  </div>
+</div></div>
+{% endblock %}

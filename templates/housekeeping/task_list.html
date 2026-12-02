@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Housekeeping{% endblock %}
+{% block heading %}Housekeeping queue{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="open" {% if selected_status == 'open' %}selected{% endif %}>Open tasks</option>
+          <option value="" {% if selected_status == '' %}selected{% endif %}>All</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Assignment</label>
+        <select name="assigned" class="form-select form-select-sm">
+          <option value="">Anyone</option>
+          <option value="me" {% if selected_assigned == 'me' %}selected{% endif %}>Assigned to me</option>
+          <option value="none" {% if selected_assigned == 'none' %}selected{% endif %}>Unassigned</option>
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="submit">Filter</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'housekeeping:list' %}">Reset</a>
+        {% if is_manager %}
+          <a class="btn btn-sm btn-success" href="{% url 'housekeeping:create' %}">
+            <i class="bi bi-plus-lg"></i> Raise task
+          </a>
+        {% endif %}
+      </div>
+      <div class="col-md-2 text-end">
+        <span class="badge text-bg-warning">{{ rooms_cleaning }} room{{ rooms_cleaning|pluralize }} cleaning</span>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span>{{ tasks|length }} task{{ tasks|length|pluralize }}</span></div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr><th>Room</th><th>Task</th><th>Priority</th><th>Status</th>
+            <th>Assigned to</th><th>Raised</th><th class="text-end">Action</th></tr>
+      </thead>
+      <tbody>
+      {% for task in tasks %}
+        <tr>
+          <td>
+            <a href="{% url 'rooms:detail' task.room.pk %}" class="fw-semibold">{{ task.room.number }}</a>
+            <div class="text-muted small">{{ task.room.room_type.name }}</div>
+          </td>
+          <td>
+            <a href="{% url 'housekeeping:detail' task.pk %}">{{ task.get_kind_display }}</a>
+            {% if task.reservation %}
+              <div class="text-muted small">after {{ task.reservation.reference }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if task.priority == 'high' %}
+              <span class="badge text-bg-danger">High</span>
+            {% else %}
+              <span class="text-muted small">Normal</span>
+            {% endif %}
+          </td>
+          <td><span class="badge text-bg-{{ task.status_colour }}">{{ task.get_status_display }}</span></td>
+          <td>
+            {% if task.assigned_to %}
+              {{ task.assigned_to.get_full_name|default:task.assigned_to.username }}
+            {% else %}
+              <form method="post" action="{% url 'housekeeping:assign' task.pk %}" class="d-flex gap-1">
+                {% csrf_token %}
+                <select name="assigned_to" class="form-select form-select-sm" style="max-width:150px;">
+                  <option value="">Unassigned</option>
+                  {% for person in assign_form.fields.assigned_to.queryset %}
+                    <option value="{{ person.pk }}">{{ person.get_full_name|default:person.username }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Assign</button>
+              </form>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ task.created_at|date:"d M H:i" }}</td>
+          <td class="text-end">
+            {% if task.status != 'done' %}
+              <form method="post" action="{% url 'housekeeping:complete' task.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-success" type="submit">
+                  <i class="bi bi-check-lg"></i> Mark done
+                </button>
+              </form>
+            {% else %}
+              <span class="text-muted small">{{ task.completed_at|date:"d M H:i" }}</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        {% include "partials/empty.html" with colspan=7 message="Nothing in the queue. All rooms are clean." icon="check-circle" %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white small text-muted">
+    Marking a departure clean as done returns the room to <strong>Available</strong>,
+    so it can be sold again.
+  </div>
+</div>
+{% endblock %}
