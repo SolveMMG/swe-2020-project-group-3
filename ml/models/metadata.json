@@ -1,0 +1,146 @@
+{
+  "trained_at": "2026-12-02T12:14:19.284360",
+  "csv_path": "/home/mikemur/Documents/SWE2020A/Project/swe-2020-project-group-3/archive/hotel_bookings.csv",
+  "random_state": 42,
+  "cleaning_report": {
+    "rows_in": 119390,
+    "children_filled": 4,
+    "country_filled": 488,
+    "agent_filled": 16340,
+    "company_filled": 112593,
+    "dropped_zero_guests": 180,
+    "dropped_zero_nights": 645,
+    "dropped_negative_adr": 1,
+    "dropped_extreme_adr": 1,
+    "dropped_bad_arrival_date": 0,
+    "dropped_duplicates": 31926,
+    "rows_out": 86637
+  },
+  "cancellation": {
+    "best_model": "Random Forest",
+    "comparison": [
+      {
+        "model": "Random Forest",
+        "train_accuracy": 0.9233432887503787,
+        "accuracy": 0.8357571560480148,
+        "precision": 0.7707466000555093,
+        "recall": 0.5789034813425057,
+        "f1": 0.6611904761904762,
+        "roc_auc": 0.9012698247766011,
+        "fit_seconds": 79.6
+      },
+      {
+        "model": "Decision Tree",
+        "train_accuracy": 0.8279011383802969,
+        "accuracy": 0.8202908587257618,
+        "precision": 0.697396199859254,
+        "recall": 0.6197623514696685,
+        "f1": 0.6562913907284769,
+        "roc_auc": 0.8727398786053322,
+        "fit_seconds": 2.9
+      },
+      {
+        "model": "Logistic Regression",
+        "train_accuracy": 0.7502056010041986,
+        "accuracy": 0.7459602954755309,
+        "precision": 0.528282972934269,
+        "recall": 0.7690223056076715,
+        "f1": 0.6263157894736842,
+        "roc_auc": 0.8340391002296793,
+        "fit_seconds": 3.7
+      }
+    ],
+    "tuning": {
+      "best_params": {
+        "model__max_depth": null,
+        "model__min_samples_leaf": 2,
+        "model__n_estimators": 300
+      },
+      "best_cv_roc_auc": 0.8974153233976777
+    },
+    "metrics": {
+      "train_accuracy": 0.9233432887503787,
+      "accuracy": 0.8357571560480148,
+      "precision": 0.7707466000555093,
+      "recall": 0.5789034813425057,
+      "f1": 0.6611904761904762,
+      "roc_auc": 0.9012698247766011
+    },
+    "n_train": 69309,
+    "n_test": 17328
+  },
+  "adr": {
+    "best_model": "Random Forest",
+    "comparison": [
+      {
+        "model": "Random Forest",
+        "train_r2": 0.9614430689926315,
+        "r2": 0.8679692124467893,
+        "rmse": 18.38202332736207,
+        "mae": 11.173521321604882,
+        "fit_seconds": 322.3
+      },
+      {
+        "model": "Decision Tree",
+        "train_r2": 0.8046675294200223,
+        "r2": 0.7769035464824219,
+        "rmse": 23.894725141909557,
+        "mae": 15.590382637337981,
+        "fit_seconds": 2.9
+      }
+    ],
+    "metrics": {
+      "model": "Random Forest",
+      "train_r2": 0.9614430689926315,
+      "r2": 0.8679692124467893,
+      "rmse": 18.38202332736207,
+      "mae": 11.173521321604882,
+      "fit_seconds": 322.3
+    },
+    "n_train": 50121,
+    "n_test": 12531
+  },
+  "occupancy": {
+    "metrics": {
+      "train_rmse": 10.260140839023611,
+      "train_mae": 6.264243974182999,
+      "train_r2": 0.9606212667302161,
+      "rmse": 7.16176601439083,
+      "mae": 5.087697362220734,
+      "r2": 0.8800622777599809
+    },
+    "capacity": {
+      "City Hotel": 224,
+      "Resort Hotel": 184
+    },
+    "n_train_days": 1312,
+    "n_test_days": 246,
+    "train_cutoff": "2017-04-30"
+  },
+  "staffing_rules": {
+    "rooms_per_housekeeper": 15,
+    "front_desk_bands": [
+      [
+        0,
+        1
+      ],
+      [
+        20,
+        2
+      ],
+      [
+        50,
+        3
+      ],
+      [
+        100,
+        4
+      ]
+    ],
+    "rooms_per_maintenance": 80
+  },
+  "risk_thresholds": {
+    "medium": 0.4,
+    "high": 0.7
+  }
+}
