@@ -20,6 +20,8 @@ def role_required(*roles: str):
     """View decorator: allow only users in one of *roles* (superusers always)."""
 
     def decorator(view):
+        # @wraps keeps the view's name and docstring, which Django's URL
+        # resolver and error pages report back when something goes wrong.
         @wraps(view)
         def wrapper(request, *args, **kwargs):
             if not request.user.is_authenticated:
@@ -41,9 +43,11 @@ def role_required(*roles: str):
 class RoleRequiredMixin:
     """Class-based-view equivalent of :func:`role_required`."""
 
+    #: Roles permitted to reach the view. Empty means any signed-in user.
     allowed_roles: tuple[str, ...] = ()
 
     def dispatch(self, request, *args, **kwargs):
+        """Check the role before the view runs, redirecting if it fails."""
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
         if self.allowed_roles and not in_role(request.user, *self.allowed_roles):
