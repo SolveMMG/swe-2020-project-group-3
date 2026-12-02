@@ -696,11 +696,19 @@ METADATA_PATH = MODEL_DIR / "metadata.json"
 
 
 def save_metadata(metadata: dict) -> None:
+    """
+    Write the training report to ``ml/models/metadata.json``.
+
+    ``default=str`` means numpy scalars and timestamps serialise instead of
+    raising, which keeps the caller from having to convert every metric by
+    hand. The Django app reads this file to populate its Models page.
+    """
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     METADATA_PATH.write_text(json.dumps(metadata, indent=2, default=str))
 
 
 def load_metadata() -> dict:
+    """Read the training report back, or an empty dict before the first run."""
     if METADATA_PATH.exists():
         return json.loads(METADATA_PATH.read_text())
     return {}

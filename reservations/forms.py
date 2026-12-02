@@ -134,6 +134,13 @@ class CheckInForm(BootstrapFormMixin, forms.Form):
 
 
 class CancelReservationForm(BootstrapFormMixin, forms.Form):
+    """
+    Confirms a cancellation and optionally records why.
+
+    The reason is free text and optional on purpose: the front desk should
+    never be blocked from cancelling because a dropdown has no good match.
+    """
+
     reason = forms.CharField(
         max_length=200,
         required=False,

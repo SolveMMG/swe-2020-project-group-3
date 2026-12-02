@@ -58,17 +58,27 @@ class Guest(models.Model):
 
     @property
     def full_name(self) -> str:
+        """First and last name as one string, for lists and invoices."""
         return f"{self.first_name} {self.last_name}".strip()
 
     # -- Booking history, used both in the UI and as ML features -----------
     @property
     def previous_cancellations(self) -> int:
+        """
+        Bookings this guest has cancelled.
+
+        Passed straight to the cancellation model as a feature: past behaviour
+        is one of its stronger signals, so this is counted live rather than
+        stored, and can never drift out of step with the bookings themselves.
+        """
         return self.reservations.filter(status="cancelled").count()
 
     @property
     def previous_stays(self) -> int:
+        """Completed stays. Also an ML feature (previous_bookings_not_canceled)."""
         return self.reservations.filter(status="checked_out").count()
 
     @property
     def total_reservations(self) -> int:
+        """Every booking ever made by this guest, whatever its outcome."""
         return self.reservations.count()

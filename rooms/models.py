@@ -38,6 +38,7 @@ class RoomType(models.Model):
 
     @property
     def room_count(self) -> int:
+        """How many physical rooms exist of this type."""
         return self.rooms.count()
 
 
@@ -76,6 +77,7 @@ class Room(models.Model):
 
     @property
     def status_colour(self) -> str:
+        """Bootstrap contextual class for this room's status badge."""
         return self.STATUS_COLOURS.get(self.status, "secondary")
 
     @property
