@@ -549,14 +549,17 @@ class Command(BaseCommand):
             return
 
         self.stdout.write("  scoring reservations with the ML models...")
+        # Hold on to the same objects the scorer wrote onto -- re-querying here
+        # would hand bulk_update a fresh, unscored copy of every row.
+        booked = list(Reservation.objects.select_related("guest", "room_type"))
         scored = 0
-        for reservation in Reservation.objects.select_related("guest", "room_type"):
+        for reservation in booked:
             result = ml_service.score_reservation(reservation, save=False)
             if result["cancellation_risk"] is not None or result["predicted_adr"] is not None:
                 scored += 1
         # One bulk write rather than a save per booking.
         Reservation.objects.bulk_update(
-            list(Reservation.objects.select_related("guest", "room_type")),
+            booked,
             ["cancellation_risk", "predicted_adr", "risk_scored_at"],
             batch_size=500,
         )
