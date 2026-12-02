@@ -76,35 +76,108 @@ OCCUPANCY_PATH = MODEL_DIR / "occupancy_model.joblib"
 #: of the forecast comes from whichever profile is named here.
 HOTEL_PROFILE = getattr(settings, "HOTEL_PROFILE", "City Hotel")
 
-#: How many units of the app's currency equal one unit of the training data's
-#: currency.
-#:
-#: This matters more than it looks. The models were trained on Portuguese
-#: hotels pricing in euros, where `adr` runs from 0 to about 400. This hotel
-#: prices in Kenyan shillings, where the same room is 7,000. Since `adr` is an
-#: input to the cancellation model and the target of the revenue model,
-#: handing over 7,000 would put the value far outside anything the models saw
-#: in training -- every booking would fall down the same "extremely expensive"
-#: branch and the predictions would be worthless.
-#:
-#: So rates are divided by this factor on the way in and multiplied by it on
-#: the way out. Set it to 1 if the app and the training data share a currency.
-CURRENCY_PER_MODEL_UNIT = float(getattr(settings, "CURRENCY_PER_MODEL_UNIT", 140.0))
-
-
-def to_model_currency(amount) -> float:
-    """App currency (KSh) -> the currency the models were trained in (EUR)."""
-    return float(amount or 0) / CURRENCY_PER_MODEL_UNIT
-
-
-def to_app_currency(amount) -> Decimal:
-    """Model currency (EUR) -> the app's currency (KSh)."""
-    return Decimal(str(round(float(amount) * CURRENCY_PER_MODEL_UNIT, 2)))
-
+#: Month names spelled the way the dataset spells them -- the models were
+#: trained on "July", not 7, so the mapping has to match exactly.
 MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
 ]
+
+#: Fallback price scale, used only if the hotel has no room types defined yet.
+DEFAULT_PRICE_SCALE = float(getattr(settings, "DEFAULT_PRICE_SCALE", 75.0))
+
+
+def cancellation_bundle():
+    return _load(str(CANCELLATION_PATH))
+
+
+def adr_bundle():
+    return _load(str(ADR_PATH))
+
+
+def occupancy_bundle():
+    return _load(str(OCCUPANCY_PATH))
+
+
+def clear_cache() -> None:
+    """Forget the loaded models and the calibrated price scale."""
+    _load.cache_clear()
+    price_scale.cache_clear()
+
+
+def models_available() -> dict[str, bool]:
+    """Which models are ready. The dashboard shows a warning if any are not."""
+    return {
+        "cancellation": cancellation_bundle() is not None,
+        "revenue": adr_bundle() is not None,
+        "occupancy": occupancy_bundle() is not None,
+    }
+
+
+def model_metadata() -> dict:
+    """Training metrics written by ``ml/train.py``, for the model-info page."""
+    if CORE_AVAILABLE:
+        try:
+            return ml_core.load_metadata()
+        except Exception:
+            return {}
+    return {}
+
+
+# --------------------------------------------------------------------------
+# Price calibration
+# --------------------------------------------------------------------------
+@lru_cache(maxsize=1)
+def price_scale() -> float:
+    """
+    How many units of this hotel's currency correspond to one unit of the
+    models' price scale.
+
+    This matters more than it looks. The models learned from Portuguese hotels
+    pricing in euros, where `adr` runs from roughly 0 to 400. This hotel prices
+    in Kenyan shillings, where the same room is 7,000. Since `adr` is an input
+    to the cancellation model and the target of the revenue model, handing over
+    7,000 unchanged would put every booking far outside the range the models
+    ever saw -- they would all fall down the same "extremely expensive" branch
+    and the predictions would be meaningless.
+
+    Rather than hard-code an exchange rate, the factor is *calibrated*: the
+    hotel's own median room price divided by the median ADR the revenue model
+    was trained on. That lines up the two price levels in real terms, not just
+    nominally, so a mid-range room here maps onto a mid-range room there. The
+    model then contributes what it is actually good at -- the *relative*
+    differences between a suite and a single, or peak season and off-peak.
+    """
+    bundle = adr_bundle()
+    model_median = float(bundle.get("median_adr") or 0) if bundle else 0.0
+    if model_median <= 0:
+        return DEFAULT_PRICE_SCALE
+
+    try:
+        from rooms.models import Room
+
+        prices = sorted(
+            float(room.room_type.base_price)
+            for room in Room.objects.select_related("room_type")
+        )
+        if not prices:
+            return DEFAULT_PRICE_SCALE
+        hotel_median = prices[len(prices) // 2]
+        return hotel_median / model_median
+    except Exception as exc:  # pragma: no cover - database not ready
+        logger.warning("Could not calibrate price scale (%s); using default", exc)
+        return DEFAULT_PRICE_SCALE
+
+
+def to_model_price(amount) -> float:
+    """This hotel's currency -> the models' price scale."""
+    scale = price_scale()
+    return float(amount or 0) / scale if scale else float(amount or 0)
+
+
+def to_hotel_price(amount) -> Decimal:
+    """The models' price scale -> this hotel's currency."""
+    return Decimal(str(round(float(amount) * price_scale(), 2)))
 
 
 # --------------------------------------------------------------------------
@@ -131,42 +204,6 @@ def _load(path_str: str):
     except Exception as exc:  # pragma: no cover - corrupt file
         logger.error("Could not load %s: %s", path.name, exc)
         return None
-
-
-def cancellation_bundle():
-    return _load(str(CANCELLATION_PATH))
-
-
-def adr_bundle():
-    return _load(str(ADR_PATH))
-
-
-def occupancy_bundle():
-    return _load(str(OCCUPANCY_PATH))
-
-
-def clear_cache() -> None:
-    """Forget the loaded models. Used by the tests and after retraining."""
-    _load.cache_clear()
-
-
-def models_available() -> dict[str, bool]:
-    """Which models are ready. The dashboard shows a warning if any are not."""
-    return {
-        "cancellation": cancellation_bundle() is not None,
-        "revenue": adr_bundle() is not None,
-        "occupancy": occupancy_bundle() is not None,
-    }
-
-
-def model_metadata() -> dict:
-    """Training metrics written by ``ml/train.py``, for the model-info page."""
-    if CORE_AVAILABLE:
-        try:
-            return ml_core.load_metadata()
-        except Exception:
-            return {}
-    return {}
 
 
 # --------------------------------------------------------------------------
@@ -229,8 +266,8 @@ def reservation_features(reservation) -> dict:
         "deposit_type": reservation.deposit_type,
         "days_in_waiting_list": reservation.days_in_waiting_list,
         "customer_type": reservation.customer_type,
-        # Converted to the models' currency -- see CURRENCY_PER_MODEL_UNIT.
-        "adr": to_model_currency(reservation.rate_per_night),
+        # Converted onto the models' price scale -- see price_scale().
+        "adr": to_model_price(reservation.rate_per_night),
         "required_car_parking_spaces": reservation.required_car_parking_spaces,
         "total_of_special_requests": _count_special_requests(
             reservation.special_requests
@@ -280,8 +317,8 @@ def predict_adr(reservation) -> Decimal | None:
         features.pop("adr", None)  # the target -- must not be an input
         row = pd.DataFrame([features])
         value = float(bundle["pipeline"].predict(row)[0])
-        # The model predicts in its own currency; convert back for display.
-        return to_app_currency(max(value, 0.0))
+        # The model predicts on its own price scale; convert back.
+        return to_hotel_price(max(value, 0.0))
     except Exception as exc:
         logger.error("ADR prediction failed for %s: %s", reservation, exc)
         return None
