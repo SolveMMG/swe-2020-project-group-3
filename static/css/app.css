@@ -190,3 +190,12 @@ body {
   body { background: #fff; }
   .card { border: none; }
 }
+/* Hover lift on stat tiles and cards */
+.stat-card,
+.card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(13, 92, 99, 0.08);
+}
