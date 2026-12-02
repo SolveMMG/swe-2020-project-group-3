@@ -16,6 +16,11 @@ seaborn>=0.12
 # Public-holiday flags for the occupancy forecast
 holidays>=0.40
 
-# Notebook + PDF export (development only)
+# Notebook (development only)
 jupyter>=1.0
 nbconvert>=7.0
+
+# PDF export of the notebook (optional).
+# Needed only for: jupyter nbconvert --to webpdf ml/hotel_ml_analysis.ipynb
+# After installing, fetch the browser once with: playwright install chromium
+playwright>=1.40

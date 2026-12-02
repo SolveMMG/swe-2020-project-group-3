@@ -13,11 +13,21 @@ class BootstrapFormMixin:
 
     Doing it here keeps the templates free of ``class="form-control"`` noise
     and means an invalid field automatically gets the red ``is-invalid`` state.
+
+    The ``is-invalid`` class is applied in :meth:`full_clean`, **not** in
+    ``__init__``. That distinction matters: reading ``self.errors`` during
+    ``__init__`` forces Django to validate the form there and then, and caches
+    the result. Any subclass that narrows a field's queryset after calling
+    ``super().__init__()`` -- which CheckInForm and AssignTaskForm both do --
+    would be validated against the *original* queryset and then stuck with
+    those errors. Django calls ``full_clean()`` lazily on the first access to
+    ``errors`` or ``is_valid()``, by which point ``__init__`` has finished and
+    the real queryset is in place.
     """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name, field in self.fields.items():
+        for field in self.fields.values():
             widget = field.widget
             if isinstance(widget, (forms.CheckboxInput, forms.RadioSelect)):
                 css = "form-check-input"
@@ -26,11 +36,18 @@ class BootstrapFormMixin:
             else:
                 css = "form-control"
             existing = widget.attrs.get("class", "")
-            if self.is_bound and self.errors.get(name):
-                css += " is-invalid"
             widget.attrs["class"] = f"{existing} {css}".strip()
             if isinstance(widget, forms.DateInput):
                 widget.input_type = "date"
+
+    def full_clean(self):
+        super().full_clean()
+        for name, field in self.fields.items():
+            if self._errors and name in self._errors:
+                widget = field.widget
+                existing = widget.attrs.get("class", "")
+                if "is-invalid" not in existing:
+                    widget.attrs["class"] = f"{existing} is-invalid".strip()
 
 
 class StaffLoginForm(BootstrapFormMixin, AuthenticationForm):
