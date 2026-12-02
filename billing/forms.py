@@ -1,4 +1,4 @@
-"""Payment and extra-charge forms."""
+#Payment and extra-charge forms.
 
 from decimal import Decimal
 
