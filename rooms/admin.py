@@ -14,3 +14,4 @@ class RoomAdmin(admin.ModelAdmin):
     list_display = ["number", "floor", "room_type", "status"]
     list_filter = ["status", "room_type", "floor"]
     search_fields = ["number"]
+Improve documentation of room administration features
