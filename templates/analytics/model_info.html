@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Models{% endblock %}
+{% block heading %}Machine-learning models{% endblock %}
+
+{% block content %}
+{% include "partials/model_warning.html" %}
+
+{% if not metadata %}
+  <div class="alert alert-info">
+    No training metadata found. Run <code>python ml/train.py</code> to train the models
+    and write <code>ml/models/metadata.json</code>.
+  </div>
+{% else %}
+
+<div class="card mb-3">
+  <div class="card-body d-flex flex-wrap gap-4 small">
+    <div><div class="stat-label">Trained</div>{{ metadata.trained_at|slice:":19" }}</div>
+    <div><div class="stat-label">Random state</div>{{ metadata.random_state }}</div>
+    <div><div class="stat-label">Hotel profile</div>{{ hotel_profile }}</div>
+    <div><div class="stat-label">Rows used</div>{{ cleaning_report.rows_out }} of {{ cleaning_report.rows_in }}</div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <!-- Cancellation -->
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><span>Cancellation</span>
+        <span class="badge text-bg-{% if models_available.cancellation %}success{% else %}secondary{% endif %}">
+          {% if models_available.cancellation %}Loaded{% else %}Missing{% endif %}
+        </span>
+      </div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>Algorithm</span><strong>{{ cancellation.best_model }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Accuracy</span><strong>{{ cancellation.metrics.accuracy|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Precision</span><strong>{{ cancellation.metrics.precision|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Recall</span><strong>{{ cancellation.metrics.recall|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>F1</span><strong>{{ cancellation.metrics.f1|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>ROC-AUC</span><strong>{{ cancellation.metrics.roc_auc|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Train / test rows</span><strong>{{ cancellation.n_train }} / {{ cancellation.n_test }}</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Revenue -->
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><span>Revenue (ADR)</span>
+        <span class="badge text-bg-{% if models_available.revenue %}success{% else %}secondary{% endif %}">
+          {% if models_available.revenue %}Loaded{% else %}Missing{% endif %}
+        </span>
+      </div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>Algorithm</span><strong>{{ adr.best_model }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>R&sup2; (test)</span><strong>{{ adr.metrics.r2|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>R&sup2; (train)</span><strong>{{ adr.metrics.train_r2|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>RMSE</span><strong>{{ adr.metrics.rmse|floatformat:2 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>MAE</span><strong>{{ adr.metrics.mae|floatformat:2 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Train / test rows</span><strong>{{ adr.n_train }} / {{ adr.n_test }}</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Occupancy -->
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><span>Occupancy</span>
+        <span class="badge text-bg-{% if models_available.occupancy %}success{% else %}secondary{% endif %}">
+          {% if models_available.occupancy %}Loaded{% else %}Missing{% endif %}
+        </span>
+      </div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>Algorithm</span><strong>Random Forest</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>RMSE (test)</span><strong>{{ occupancy.metrics.rmse|floatformat:2 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>MAE (test)</span><strong>{{ occupancy.metrics.mae|floatformat:2 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>R&sup2; (test)</span><strong>{{ occupancy.metrics.r2|floatformat:4 }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Split</span><strong>time-based</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Train up to</span><strong>{{ occupancy.train_cutoff }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Train / test days</span><strong>{{ occupancy.n_train_days }} / {{ occupancy.n_test_days }}</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><span>Model comparison &mdash; cancellation</span></div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Model</th><th class="text-end">Train acc.</th><th class="text-end">Test acc.</th>
+                 <th class="text-end">Precision</th><th class="text-end">Recall</th>
+                 <th class="text-end">F1</th><th class="text-end">ROC-AUC</th></tr></thead>
+      <tbody>
+      {% for row in cancellation.comparison %}
+        <tr{% if row.model == cancellation.best_model %} class="table-success"{% endif %}>
+          <td>{{ row.model }}{% if row.model == cancellation.best_model %} <span class="badge text-bg-success">selected</span>{% endif %}</td>
+          <td class="text-end">{{ row.train_accuracy|floatformat:4 }}</td>
+          <td class="text-end">{{ row.accuracy|floatformat:4 }}</td>
+          <td class="text-end">{{ row.precision|floatformat:4 }}</td>
+          <td class="text-end">{{ row.recall|floatformat:4 }}</td>
+          <td class="text-end">{{ row.f1|floatformat:4 }}</td>
+          <td class="text-end">{{ row.roc_auc|floatformat:4 }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header"><span>Model comparison &mdash; revenue</span></div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Model</th><th class="text-end">Train R&sup2;</th><th class="text-end">Test R&sup2;</th>
+                 <th class="text-end">RMSE</th><th class="text-end">MAE</th></tr></thead>
+      <tbody>
+      {% for row in adr.comparison %}
+        <tr{% if row.model == adr.best_model %} class="table-success"{% endif %}>
+          <td>{{ row.model }}{% if row.model == adr.best_model %} <span class="badge text-bg-success">selected</span>{% endif %}</td>
+          <td class="text-end">{{ row.train_r2|floatformat:4 }}</td>
+          <td class="text-end">{{ row.r2|floatformat:4 }}</td>
+          <td class="text-end">{{ row.rmse|floatformat:2 }}</td>
+          <td class="text-end">{{ row.mae|floatformat:2 }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span>Data cleaning applied before training</span></div>
+  <div class="card-body">
+    <div class="row small">
+      {% for key, value in cleaning_report.items %}
+        <div class="col-md-3 mb-2">
+          <div class="stat-label">{{ key|cut:"_"|title }}</div>
+          <strong>{{ value }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card-footer bg-white small text-muted">
+    <code>reservation_status</code> and <code>reservation_status_date</code> are dropped
+    before training. They record the outcome of the booking, so including them would leak
+    the answer and produce a model that scores near 100% in testing and fails in practice.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

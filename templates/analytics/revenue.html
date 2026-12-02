@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Revenue{% endblock %}
+{% block heading %}Revenue report{% endblock %}
+
+{% block content %}
+{% include "partials/model_warning.html" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Received this month</div>
+      <div class="stat-value">{{ revenue_this_month|floatformat:0|intcomma }}</div>
+      <div class="stat-meta">KSh, payments banked</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Outstanding</div>
+      <div class="stat-value text-danger">{{ outstanding|floatformat:0|intcomma }}</div>
+      <div class="stat-meta">{{ invoices_unpaid }} unsettled invoice{{ invoices_unpaid|pluralize }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Booked, next 30 days</div>
+      <div class="stat-value">{{ gross_revenue_30d|floatformat:0|intcomma }}</div>
+      <div class="stat-meta">{{ upcoming_count }} booking{{ upcoming_count|pluralize }} at face value</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="stat-card">
+      <div class="stat-label">Risk-adjusted</div>
+      <div class="stat-value text-success">{{ expected_revenue_30d|floatformat:0|intcomma }}</div>
+      <div class="stat-meta">after cancellation probability</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><span>Payments received this month</span></div>
+      <div class="card-body">
+        <div class="chart-box"><canvas id="revenueChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><span>Completed stays by room type</span></div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Room type</th><th class="text-end">Stays</th><th class="text-end">Average rate</th></tr></thead>
+          <tbody>
+          {% for row in by_room_type %}
+            <tr>
+              <td>{{ row.room_type__name }}</td>
+              <td class="text-end">{{ row.bookings }}</td>
+              <td class="text-end">KSh {{ row.average_rate|floatformat:2|intcomma }}</td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=3 message="No completed stays yet." icon="bar-chart" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer bg-white small text-muted">
+        The risk-adjusted figure weights every upcoming booking by
+        <code>1 &minus; cancellation probability</code>, using the predicted nightly rate
+        where the revenue model has produced one.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const revenue = {{ revenue_chart|safe }};
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: revenue.labels,
+      datasets: [{ label: 'Payments received (KSh)', data: revenue.values,
+                   backgroundColor: '#0d5c63' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true } },
+      plugins: { legend: { display: false } }
+    }
+  });
+</script>
+{% endblock %}
