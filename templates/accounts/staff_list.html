@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+{% block heading %}Staff accounts{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a class="btn btn-sm btn-success" href="{% url 'accounts:staff_create' %}">
+    <i class="bi bi-person-plus"></i> Add staff member
+  </a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Employee no.</th>
+                 <th>Email</th><th>Active</th><th></th></tr></thead>
+      <tbody>
+      {% for member in staff %}
+        <tr>
+          <td class="fw-semibold">{{ member.username }}</td>
+          <td>{{ member.get_full_name|default:"&mdash;" }}</td>
+          <td>
+            {% for group in member.groups.all %}
+              <span class="badge text-bg-info">{{ group.name }}</span>
+            {% empty %}
+              {% if member.is_superuser %}<span class="badge text-bg-dark">Superuser</span>
+              {% else %}<span class="text-muted">None</span>{% endif %}
+            {% endfor %}
+          </td>
+          <td>{{ member.staff_profile.employee_number|default:"&mdash;" }}</td>
+          <td>{{ member.email|default:"&mdash;" }}</td>
+          <td>
+            {% if member.is_active %}<i class="bi bi-check-circle-fill text-success"></i>
+            {% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %}
+          </td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'accounts:staff_edit' member.pk %}">Edit</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

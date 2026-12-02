@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Guests{% endblock %}
+{% block heading %}Guests{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm"
+               placeholder="Name, email, phone or ID number">
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-sm btn-primary" type="submit">Search</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'guests:list' %}">Reset</a>
+        {% if is_receptionist %}
+          <a class="btn btn-sm btn-success" href="{% url 'guests:create' %}">
+            <i class="bi bi-person-plus"></i> Register guest
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span>{{ page_obj.paginator.count }} guest{{ page_obj.paginator.count|pluralize }}</span>
+    <span class="text-muted small fw-normal">{{ total }} registered in total</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr><th>Name</th><th>ID / passport</th><th>Nationality</th><th>Contact</th>
+            <th>Bookings</th><th>Returning</th></tr>
+      </thead>
+      <tbody>
+      {% for guest in guests %}
+        <tr>
+          <td><a href="{% url 'guests:detail' guest.pk %}" class="fw-semibold">{{ guest.full_name }}</a></td>
+          <td><span class="text-muted small">{{ guest.get_id_type_display }}</span><br>{{ guest.id_number }}</td>
+          <td><span class="badge text-bg-light border">{{ guest.nationality }}</span></td>
+          <td>{{ guest.phone }}{% if guest.email %}<div class="text-muted small">{{ guest.email }}</div>{% endif %}</td>
+          <td>{{ guest.total_reservations }}</td>
+          <td>
+            {% if guest.is_repeated_guest %}
+              <i class="bi bi-check-circle-fill text-success"></i>
+            {% else %}
+              <span class="text-muted">&mdash;</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        {% include "partials/empty.html" with colspan=6 message="No guests match that search." icon="person-x" %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body pt-2">{% include "partials/pagination.html" %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ guest.full_name }}{% endblock %}
+{% block heading %}{{ guest.full_name }}{% endblock %}
+
+{% block content %}
+{% if is_receptionist %}
+<div class="d-flex gap-2 mb-3">
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'guests:edit' guest.pk %}"><i class="bi bi-pencil"></i> Edit</a>
+  <a class="btn btn-sm btn-success" href="{% url 'reservations:create' %}?guest={{ guest.pk }}">
+    <i class="bi bi-plus-lg"></i> New booking for this guest
+  </a>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header"><span>Details</span></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>{{ guest.get_id_type_display }}</span><strong>{{ guest.id_number }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Nationality</span><strong>{{ guest.nationality }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Phone</span><strong>{{ guest.phone }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Email</span><strong>{{ guest.email|default:"&mdash;" }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Date of birth</span><strong>{{ guest.date_of_birth|date:"d M Y"|default:"&mdash;" }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Registered</span><strong>{{ guest.created_at|date:"d M Y" }}</strong></li>
+      </ul>
+      {% if guest.address %}
+        <div class="card-body border-top small"><div class="stat-label">Address</div>{{ guest.address }}</div>
+      {% endif %}
+      {% if guest.notes %}
+        <div class="card-body border-top small"><div class="stat-label">Notes</div>{{ guest.notes|linebreaksbr }}</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>History</span></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>Total bookings</span><strong>{{ guest.total_reservations }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Completed stays</span><strong>{{ guest.previous_stays }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Cancellations</span><strong>{{ guest.previous_cancellations }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Returning guest</span>
+          <strong>{% if guest.is_repeated_guest %}Yes{% else %}No{% endif %}</strong></li>
+      </ul>
+      <div class="card-footer bg-white small text-muted">
+        These three counts are fed straight to the cancellation model as features.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header"><span>Booking history</span></div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead><tr><th>Reference</th><th>Room type</th><th>Check in</th><th>Check out</th>
+                     <th>Nights</th><th>Status</th><th>Risk</th></tr></thead>
+          <tbody>
+          {% for reservation in reservations %}
+            <tr>
+              <td><a href="{{ reservation.get_absolute_url }}">{{ reservation.reference }}</a></td>
+              <td>{{ reservation.room_type.name }}</td>
+              <td>{{ reservation.check_in|date:"d M Y" }}</td>
+              <td>{{ reservation.check_out|date:"d M Y" }}</td>
+              <td>{{ reservation.nights }}</td>
+              <td><span class="badge text-bg-{{ reservation.status_colour }}">{{ reservation.get_status_display }}</span></td>
+              <td>{% include "partials/risk_badge.html" with reservation=reservation %}</td>
+            </tr>
+          {% empty %}
+            {% include "partials/empty.html" with colspan=7 message="This guest has not booked yet." icon="journal-x" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
