@@ -85,9 +85,20 @@ def dashboard(request):
         "front_desk": [row["staffing"]["front_desk"] for row in forecast],
     }
 
+    # One tidy list for both the doughnut chart and the legend table, so the
+    # template never has to dig a value out of a dict by key.
+    room_status_rows = [
+        {
+            "value": value,
+            "label": label,
+            "count": rooms_by_status.get(value, 0),
+            "colour": Room.STATUS_COLOURS.get(value, "secondary"),
+        }
+        for value, label in Room.Status.choices
+    ]
     status_chart = {
-        "labels": [label for _, label in Room.Status.choices],
-        "values": [rooms_by_status.get(value, 0) for value, _ in Room.Status.choices],
+        "labels": [row["label"] for row in room_status_rows],
+        "values": [row["count"] for row in room_status_rows],
     }
 
     return render(
@@ -99,7 +110,7 @@ def dashboard(request):
             "occupied_rooms": occupied,
             "occupancy_percent": occupancy_percent,
             "rooms_by_status": rooms_by_status,
-            "room_statuses": Room.Status.choices,
+            "room_status_rows": room_status_rows,
             "arrivals": arrivals,
             "departures": departures,
             "in_house_count": Reservation.objects.in_house().count(),
