@@ -58,7 +58,7 @@
         <div>
           <div class="stat-label">Cancellation rate</div>
           <div class="stat-value">{{ cancellation_rate }}%</div>
-          <div class="stat-meta">{{ high_risk_count }} high-risk upcoming</div>
+          <div class="stat-meta">{{ attention_count }} upcoming need follow-up</div>
         </div>
         <i class="bi bi-x-circle stat-icon"></i>
       </div>
@@ -198,14 +198,14 @@
   <div class="col-lg-4">
     <div class="card h-100">
       <div class="card-header">
-        <span>High-risk bookings</span>
+        <span>Bookings needing attention</span>
         <a class="btn btn-sm btn-outline-danger" href="{% url 'analytics:high_risk' %}">View all</a>
       </div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">
           <thead><tr><th>Guest</th><th>Arrives</th><th>Risk</th></tr></thead>
           <tbody>
-          {% for reservation in high_risk %}
+          {% for reservation in attention %}
             <tr>
               <td>
                 <a href="{{ reservation.get_absolute_url }}">{{ reservation.guest.full_name }}</a>
@@ -215,7 +215,7 @@
               <td>{% include "partials/risk_badge.html" with reservation=reservation %}</td>
             </tr>
           {% empty %}
-            {% include "partials/empty.html" with colspan=3 message="No high-risk bookings. Good news." icon="check-circle" %}
+            {% include "partials/empty.html" with colspan=3 message="No bookings flagged for follow-up. Good news." icon="check-circle" %}
           {% endfor %}
           </tbody>
         </table>

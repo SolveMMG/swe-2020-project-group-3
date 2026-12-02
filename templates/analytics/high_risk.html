@@ -9,7 +9,7 @@
 <div class="row g-3 mb-3">
   <div class="col-md-4">
     <div class="stat-card">
-      <div class="stat-label">Bookings flagged</div>
+      <div class="stat-label">Bookings listed</div>
       <div class="stat-value">{{ count }}</div>
       <div class="stat-meta">arriving from today onwards</div>
     </div>
@@ -34,8 +34,11 @@
   <div class="card-body d-flex gap-2 align-items-center">
     <span class="small text-muted me-2">Show:</span>
     <div class="btn-group btn-group-sm">
+      <a class="btn btn-outline-primary {% if band == 'attention' %}active{% endif %}" href="?band=attention">
+        Needs follow-up ({{ thresholds.medium|floatformat:2 }}+)
+      </a>
       <a class="btn btn-outline-danger {% if band == 'high' %}active{% endif %}" href="?band=high">
-        High ({{ thresholds.high|floatformat:2 }}+)
+        High only ({{ thresholds.high|floatformat:2 }}+)
       </a>
       <a class="btn btn-outline-warning {% if band == 'medium' %}active{% endif %}" href="?band=medium">
         Medium ({{ thresholds.medium|floatformat:2 }}&ndash;{{ thresholds.high|floatformat:2 }})

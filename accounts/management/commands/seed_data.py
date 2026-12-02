@@ -302,6 +302,21 @@ class Command(BaseCommand):
             )
             children = min(children, room_type.capacity - adults)
 
+            # Deposit terms track lead time, as they do in a real hotel: a
+            # booking taken ten months out is far more likely to be sold on
+            # non-refundable terms than a walk-in. This correlation is what
+            # produces a believable spread of cancellation risk -- without it
+            # the risky factors never stack and every booking scores as low.
+            if lead >= 120:
+                deposit_weights = [52, 45, 3]
+            elif lead >= 45:
+                deposit_weights = [72, 25, 3]
+            else:
+                deposit_weights = [92, 6, 2]
+            deposit = random.choices(
+                [d[0] for d in Reservation.Deposit.choices], weights=deposit_weights, k=1
+            )[0]
+
             segment = random.choices(
                 [
                     Reservation.MarketSegment.ONLINE_TA,
@@ -310,7 +325,9 @@ class Command(BaseCommand):
                     Reservation.MarketSegment.CORPORATE,
                     Reservation.MarketSegment.GROUPS,
                 ],
-                weights=[42, 15, 18, 11, 14],
+                # Far-out bookings come through agents and tour groups; late
+                # ones are mostly direct and corporate.
+                weights=[40, 18, 10, 8, 24] if lead >= 120 else [42, 14, 22, 14, 8],
                 k=1,
             )[0]
             channel = {
@@ -344,9 +361,7 @@ class Command(BaseCommand):
                 meal=random.choices(
                     [m[0] for m in Reservation.Meal.choices], weights=[70, 15, 5, 10], k=1
                 )[0],
-                deposit_type=random.choices(
-                    [d[0] for d in Reservation.Deposit.choices], weights=[76, 21, 3], k=1
-                )[0],
+                deposit_type=deposit,
                 market_segment=segment,
                 distribution_channel=channel,
                 customer_type=random.choices(

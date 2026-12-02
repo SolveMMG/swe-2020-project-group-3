@@ -62,9 +62,15 @@ def dashboard(request):
         "guest", "room_type", "room"
     )
 
-    high_risk = (
-        Reservation.objects.high_risk()
-        .filter(check_in__gte=today)
+    # Worst-first list of upcoming bookings the model is uneasy about. This
+    # uses the medium threshold rather than the high one so the panel shows a
+    # real worklist; each row still carries its own colour-coded band.
+    attention = (
+        Reservation.objects.active()
+        .filter(
+            check_in__gte=today,
+            cancellation_risk__gte=ml_service.RISK_MEDIUM_THRESHOLD,
+        )
         .select_related("guest", "room_type")
         .order_by("-cancellation_risk")[:8]
     )
@@ -120,10 +126,16 @@ def dashboard(request):
                 Decimal("0"),
             ),
             "cancellation_rate": _cancellation_rate(),
-            "high_risk": high_risk,
-            "high_risk_count": Reservation.objects.high_risk().filter(
-                check_in__gte=today
-            ).count(),
+            "attention": attention,
+            "attention_count": Reservation.objects.active()
+            .filter(
+                check_in__gte=today,
+                cancellation_risk__gte=ml_service.RISK_MEDIUM_THRESHOLD,
+            )
+            .count(),
+            "high_risk_count": Reservation.objects.high_risk()
+            .filter(check_in__gte=today)
+            .count(),
             "expected_revenue_30d": ml_service.expected_revenue(upcoming),
             "upcoming_count": upcoming.count(),
             "open_tasks": HousekeepingTask.objects.exclude(
@@ -149,8 +161,16 @@ def high_risk_bookings(request):
         .order_by("-cancellation_risk")
     )
 
-    band = request.GET.get("band", "high")
-    if band == "high":
+    # "attention" is the default because it is the operationally useful list:
+    # everything the model rates above the medium threshold, worst first. A
+    # strict high-only filter is often very short, which makes a real worklist
+    # look empty rather than reassuring.
+    band = request.GET.get("band", "attention")
+    if band == "attention":
+        bookings = bookings.filter(
+            cancellation_risk__gte=ml_service.RISK_MEDIUM_THRESHOLD
+        )
+    elif band == "high":
         bookings = bookings.filter(cancellation_risk__gte=ml_service.RISK_HIGH_THRESHOLD)
     elif band == "medium":
         bookings = bookings.filter(
