@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+  {% url 'rooms:type_list' as back %}
+  {% include "partials/simple_form.html" with form=form title=title back_url=back %}
+{% endblock %}

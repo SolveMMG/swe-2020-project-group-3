@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ room }}{% endblock %}
+{% block heading %}{{ room }} <span class="badge text-bg-{{ room.status_colour }}">{{ room.get_status_display }}</span>{% endblock %}
+
+{% block content %}
+{% if is_manager %}
+<div class="d-flex gap-2 mb-3">
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'rooms:edit' room.pk %}"><i class="bi bi-pencil"></i> Edit</a>
+  <a class="btn btn-sm btn-outline-danger" href="{% url 'rooms:delete' room.pk %}"><i class="bi bi-trash"></i> Delete</a>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><span>Details</span></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>Number</span><strong>{{ room.number }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Floor</span><strong>{{ room.floor }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Type</span><strong>{{ room.room_type.name }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Capacity</span><strong>{{ room.room_type.capacity }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Base rate</span><strong>KSh {{ room.room_type.base_price|floatformat:2 }}</strong></li>
+      </ul>
+      {% if room.notes %}
+        <div class="card-body border-top small"><div class="stat-label">Notes</div>{{ room.notes|linebreaksbr }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header"><span>Recent reservations</span></div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Reference</th><th>Guest</th><th>Check in</th><th>Check out</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for reservation in reservations %}
+          <tr>
+            <td><a href="{{ reservation.get_absolute_url }}">{{ reservation.reference }}</a></td>
+            <td>{{ reservation.guest.full_name }}</td>
+            <td>{{ reservation.check_in|date:"d M Y" }}</td>
+            <td>{{ reservation.check_out|date:"d M Y" }}</td>
+            <td><span class="badge text-bg-{{ reservation.status_colour }}">{{ reservation.get_status_display }}</span></td>
+          </tr>
+        {% empty %}
+          {% include "partials/empty.html" with colspan=5 message="This room has never been booked." %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>Housekeeping history</span></div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Task</th><th>Status</th><th>Assigned to</th><th>Raised</th><th>Completed</th></tr></thead>
+        <tbody>
+        {% for task in tasks %}
+          <tr>
+            <td>{{ task.get_kind_display }}</td>
+            <td><span class="badge text-bg-{{ task.status_colour }}">{{ task.get_status_display }}</span></td>
+            <td>{{ task.assigned_to.get_full_name|default:task.assigned_to.username|default:"Unassigned" }}</td>
+            <td>{{ task.created_at|date:"d M H:i" }}</td>
+            <td>{{ task.completed_at|date:"d M H:i"|default:"&mdash;" }}</td>
+          </tr>
+        {% empty %}
+          {% include "partials/empty.html" with colspan=5 message="No housekeeping tasks yet." icon="brush" %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

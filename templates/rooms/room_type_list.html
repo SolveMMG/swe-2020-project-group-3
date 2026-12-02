@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Room types{% endblock %}
+{% block heading %}Room types{% endblock %}
+
+{% block content %}
+{% if is_manager %}
+<div class="mb-3">
+  <a class="btn btn-sm btn-success" href="{% url 'rooms:type_create' %}"><i class="bi bi-plus-lg"></i> Add room type</a>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead>
+        <tr><th>Name</th><th>Code</th><th>Capacity</th><th>Base price</th>
+            <th>Rooms</th><th>Available now</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for room_type in room_types %}
+        <tr>
+          <td class="fw-semibold">{{ room_type.name }}
+            {% if room_type.description %}<div class="text-muted small">{{ room_type.description }}</div>{% endif %}
+          </td>
+          <td><span class="badge text-bg-light border">{{ room_type.code }}</span></td>
+          <td>{{ room_type.capacity }}</td>
+          <td>KSh {{ room_type.base_price|floatformat:2 }}</td>
+          <td>{{ room_type.total }}</td>
+          <td><span class="badge text-bg-success">{{ room_type.available }}</span></td>
+          <td class="text-end">
+            {% if is_manager %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'rooms:type_edit' room_type.pk %}">Edit</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        {% include "partials/empty.html" with colspan=7 message="No room types defined yet." icon="tags" %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white small text-muted">
+    The single-letter code matches the room types in the training dataset, so a booking
+    can be scored with the same vocabulary the models learned.
+  </div>
+</div>
+{% endblock %}

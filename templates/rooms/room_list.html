@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Rooms{% endblock %}
+{% block heading %}Rooms{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  {% for row in status_rows %}
+    <div class="col-6 col-lg-3">
+      <a href="?status={{ row.value }}" class="text-decoration-none">
+        <div class="stat-card">
+          <div class="stat-label"><i class="bi bi-circle-fill text-{{ row.colour }} me-1 small"></i>{{ row.label }}</div>
+          <div class="stat-value">{{ row.count }}</div>
+          <div class="stat-meta">of {{ total_rooms }} rooms</div>
+        </div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Search</label>
+        <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Room number">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All statuses</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1">Room type</label>
+        <select name="type" class="form-select form-select-sm">
+          <option value="">All types</option>
+          {% for room_type in room_types %}
+            <option value="{{ room_type.pk }}" {% if selected_type == room_type.pk|stringformat:"s" %}selected{% endif %}>{{ room_type.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-sm btn-primary flex-grow-1" type="submit">Filter</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'rooms:list' %}">Reset</a>
+        {% if is_manager %}
+          <a class="btn btn-sm btn-success" href="{% url 'rooms:create' %}"><i class="bi bi-plus-lg"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span>{{ rooms|length }} room{{ rooms|length|pluralize }}</span></div>
+  <div class="card-body">
+    <div class="room-grid">
+      {% for room in rooms %}
+        <a class="room-tile status-{{ room.status }}" href="{% url 'rooms:detail' room.pk %}">
+          <div class="room-number">{{ room.number }}</div>
+          <div class="room-meta">{{ room.room_type.name }}</div>
+          <div class="room-meta">Floor {{ room.floor }}</div>
+          <span class="badge text-bg-{{ room.status_colour }} mt-1">{{ room.get_status_display }}</span>
+        </a>
+      {% empty %}
+        <p class="text-muted mb-0">No rooms match those filters.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

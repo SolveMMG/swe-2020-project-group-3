@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ room }}{% endblock %}
+{% block heading %}Delete {{ room }}{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-6">
+  <div class="card border-danger">
+    <div class="card-header text-danger"><span>Confirm deletion</span></div>
+    <div class="card-body">
+      <p>Permanently delete <strong>{{ room }}</strong> ({{ room.room_type.name }}, floor {{ room.floor }})?</p>
+      <p class="small text-muted">
+        Rooms with any booking history cannot be deleted. Set the room to
+        <strong>Maintenance</strong> instead if it is just out of service.
+      </p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="d-flex gap-2">
+          <button class="btn btn-danger" type="submit"><i class="bi bi-trash"></i> Delete</button>
+          <a class="btn btn-outline-secondary" href="{% url 'rooms:detail' room.pk %}">Keep it</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div></div>
+{% endblock %}

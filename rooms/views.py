@@ -30,6 +30,12 @@ def room_list(request):
         row["status"]: row["n"]
         for row in Room.objects.values("status").annotate(n=Count("id"))
     }
+    # Pre-resolved so the template can just loop, rather than look up by key.
+    status_rows = [
+        {"value": value, "label": label, "count": counts.get(value, 0),
+         "colour": Room.STATUS_COLOURS.get(value, "secondary")}
+        for value, label in Room.Status.choices
+    ]
 
     return render(
         request,
@@ -38,7 +44,7 @@ def room_list(request):
             "rooms": rooms,
             "room_types": RoomType.objects.all(),
             "statuses": Room.Status.choices,
-            "counts": counts,
+            "status_rows": status_rows,
             "total_rooms": Room.objects.count(),
             "selected_status": status,
             "selected_type": room_type,

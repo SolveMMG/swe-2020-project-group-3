@@ -1,0 +1,21 @@
+{% comment %}A single-column card form. Pass `form`, `title` and `back_url`.{% endcomment %}
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><span>{{ title }}</span></div>
+      <div class="card-body">
+        {% if form.non_field_errors %}
+          {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Save</button>
+            <a class="btn btn-outline-secondary" href="{{ back_url }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
