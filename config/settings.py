@@ -135,11 +135,11 @@ MESSAGE_TAGS = {
 ML_MODEL_DIR = BASE_DIR / "ml" / "models"
 
 #: Currency shown throughout the UI.
+#:
+#: Note for whoever picks this up: the templates currently write "KSh" inline
+#: rather than reading this setting, so changing it here alone will not change
+#: the UI. Wiring it through a template tag is a tidy-up worth doing.
 CURRENCY_SYMBOL = "KSh"
-
-#: Standard hotel check-in / check-out times, used when billing a stay.
-CHECK_IN_HOUR = 14
-CHECK_OUT_HOUR = 11
 
 #: Which dataset hotel profile this installation resembles, used for the
 #: seasonal shape of the occupancy forecast ("City Hotel" or "Resort Hotel").
