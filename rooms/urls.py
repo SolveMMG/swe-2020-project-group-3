@@ -14,3 +14,4 @@ urlpatterns = [
     path("types/new/", views.room_type_create, name="type_create"),
     path("types/<int:pk>/edit/", views.room_type_edit, name="type_edit"),
 ]
+Add documentation to room URL routing configuration
