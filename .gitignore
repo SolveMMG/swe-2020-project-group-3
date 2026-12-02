@@ -19,6 +19,12 @@ db.sqlite3-journal
 # ML artefacts (regenerate with: python ml/train.py)
 ml/models/*.joblib
 
+# Training dataset (16 MB). Download it from Kaggle instead of committing it:
+# https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand
+# Save it as archive/hotel_bookings.csv (data/ also works).
+archive/
+data/
+
 # OS / editor
 .DS_Store
 .idea/

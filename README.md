@@ -65,7 +65,8 @@ pip install -r requirements.txt
 # 4. Set up the database
 python manage.py migrate
 
-# 5. Train the models  (~15-25 minutes; see "Retraining" below)
+# 5. Download the dataset to archive/hotel_bookings.csv  (see below), then
+#    train the models  (~15-25 minutes; see "Retraining" below)
 python ml/train.py
 
 # 6. Load demo data  (prints the login details)
@@ -80,13 +81,17 @@ Then open <http://127.0.0.1:8000/> and sign in.
 ### The dataset
 
 The models train on the Kaggle **Hotel Booking Demand** dataset — 119,390 bookings from
-a City Hotel and a Resort Hotel in Portugal, July 2015 to August 2017. It lives at:
+a City Hotel and a Resort Hotel in Portugal, July 2015 to August 2017.
 
-```
-archive/hotel_bookings.csv
-```
+**It is not in this repository.** At 16 MB it does not belong in git, so it is
+gitignored. Download it before step 5 above:
 
-`ml/core.py` also looks in `data/hotel_bookings.csv`, so either location works.
+1. Get it from Kaggle: <https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand>
+2. Save it as `archive/hotel_bookings.csv`
+
+`ml/core.py` looks in `archive/` first and then `data/`, so either location works. If
+neither has it, `python ml/train.py` fails immediately with a message naming both paths
+rather than failing halfway through.
 
 > **This dataset is only used to train the models.** The hotel's own records — rooms,
 > guests, bookings, invoices — are created by `python manage.py seed_data` and are
