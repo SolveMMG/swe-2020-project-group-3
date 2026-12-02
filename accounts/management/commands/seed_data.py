@@ -284,7 +284,14 @@ class Command(BaseCommand):
                 return None
 
             guest = random.choice(guests)
-            lead = random.choice([1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 250])
+            # Weighted towards short leads, as real bookings are, but with a
+            # genuine long tail -- lead time is the strongest cancellation
+            # driver, so without the tail every booking scores as low risk.
+            lead = random.choices(
+                [0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 250, 330],
+                weights=[6, 8, 10, 12, 11, 9, 9, 8, 7, 6, 5, 4, 3, 2],
+                k=1,
+            )[0]
             booking_date = check_in - timedelta(days=lead)
 
             adults = min(random.choice([1, 1, 2, 2, 2, 3]), room_type.capacity)
@@ -303,7 +310,7 @@ class Command(BaseCommand):
                     Reservation.MarketSegment.CORPORATE,
                     Reservation.MarketSegment.GROUPS,
                 ],
-                weights=[45, 15, 20, 12, 8],
+                weights=[42, 15, 18, 11, 14],
                 k=1,
             )[0]
             channel = {
@@ -338,7 +345,7 @@ class Command(BaseCommand):
                     [m[0] for m in Reservation.Meal.choices], weights=[70, 15, 5, 10], k=1
                 )[0],
                 deposit_type=random.choices(
-                    [d[0] for d in Reservation.Deposit.choices], weights=[85, 13, 2], k=1
+                    [d[0] for d in Reservation.Deposit.choices], weights=[76, 21, 3], k=1
                 )[0],
                 market_segment=segment,
                 distribution_channel=channel,
@@ -377,8 +384,23 @@ class Command(BaseCommand):
 
         # --- Past stays (the last 6 months) -----------------------------
         for _ in range(260):
-            start = self.today - timedelta(days=random.randint(8, 180))
+            start = self.today - timedelta(days=random.randint(2, 180))
             nights = random.choices([1, 2, 3, 4, 5, 7], weights=[20, 30, 20, 12, 10, 8], k=1)[0]
+            if start + timedelta(days=nights) >= self.today:
+                continue
+            reservation = make(start, nights, Reservation.Status.CHECKED_OUT)
+            if reservation:
+                reservations.append(reservation)
+
+        # --- Stays that departed earlier this month ----------------------
+        # Without these the dashboard's "revenue this month" reads zero when
+        # the demo is run in the first few days of a month, which looks broken
+        # even though it is arithmetically correct.
+        days_into_month = self.today.day
+        for _ in range(max(12, days_into_month)):
+            nights = random.choices([1, 2, 3, 4, 5], weights=[22, 32, 22, 14, 10], k=1)[0]
+            departure_offset = random.randint(0, max(days_into_month - 1, 0))
+            start = self.today - timedelta(days=departure_offset + nights)
             if start + timedelta(days=nights) >= self.today:
                 continue
             reservation = make(start, nights, Reservation.Status.CHECKED_OUT)

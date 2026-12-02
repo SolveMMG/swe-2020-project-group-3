@@ -76,6 +76,31 @@ OCCUPANCY_PATH = MODEL_DIR / "occupancy_model.joblib"
 #: of the forecast comes from whichever profile is named here.
 HOTEL_PROFILE = getattr(settings, "HOTEL_PROFILE", "City Hotel")
 
+#: How many units of the app's currency equal one unit of the training data's
+#: currency.
+#:
+#: This matters more than it looks. The models were trained on Portuguese
+#: hotels pricing in euros, where `adr` runs from 0 to about 400. This hotel
+#: prices in Kenyan shillings, where the same room is 7,000. Since `adr` is an
+#: input to the cancellation model and the target of the revenue model,
+#: handing over 7,000 would put the value far outside anything the models saw
+#: in training -- every booking would fall down the same "extremely expensive"
+#: branch and the predictions would be worthless.
+#:
+#: So rates are divided by this factor on the way in and multiplied by it on
+#: the way out. Set it to 1 if the app and the training data share a currency.
+CURRENCY_PER_MODEL_UNIT = float(getattr(settings, "CURRENCY_PER_MODEL_UNIT", 140.0))
+
+
+def to_model_currency(amount) -> float:
+    """App currency (KSh) -> the currency the models were trained in (EUR)."""
+    return float(amount or 0) / CURRENCY_PER_MODEL_UNIT
+
+
+def to_app_currency(amount) -> Decimal:
+    """Model currency (EUR) -> the app's currency (KSh)."""
+    return Decimal(str(round(float(amount) * CURRENCY_PER_MODEL_UNIT, 2)))
+
 MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -204,7 +229,8 @@ def reservation_features(reservation) -> dict:
         "deposit_type": reservation.deposit_type,
         "days_in_waiting_list": reservation.days_in_waiting_list,
         "customer_type": reservation.customer_type,
-        "adr": float(reservation.rate_per_night or 0),
+        # Converted to the models' currency -- see CURRENCY_PER_MODEL_UNIT.
+        "adr": to_model_currency(reservation.rate_per_night),
         "required_car_parking_spaces": reservation.required_car_parking_spaces,
         "total_of_special_requests": _count_special_requests(
             reservation.special_requests
@@ -254,7 +280,8 @@ def predict_adr(reservation) -> Decimal | None:
         features.pop("adr", None)  # the target -- must not be an input
         row = pd.DataFrame([features])
         value = float(bundle["pipeline"].predict(row)[0])
-        return Decimal(str(round(max(value, 0.0), 2)))
+        # The model predicts in its own currency; convert back for display.
+        return to_app_currency(max(value, 0.0))
     except Exception as exc:
         logger.error("ADR prediction failed for %s: %s", reservation, exc)
         return None

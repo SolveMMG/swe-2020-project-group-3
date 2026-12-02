@@ -147,3 +147,9 @@ HOTEL_PROFILE = "City Hotel"
 
 #: Name shown in the sidebar and on invoices.
 HOTEL_NAME = "Serenity Grand Hotel"
+
+#: Units of CURRENCY_SYMBOL per one unit of the training data's currency.
+#: The models learned from euro prices; this hotel quotes Kenyan shillings, so
+#: rates are converted before being handed to a model and converted back on the
+#: way out. Set to 1 if the app and the training data use the same currency.
+CURRENCY_PER_MODEL_UNIT = 140.0
