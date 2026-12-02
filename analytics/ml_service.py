@@ -114,14 +114,17 @@ def _load(path_str: str):
 
 
 def cancellation_bundle():
+    """The cancellation model and its metadata, or None if not trained yet."""
     return _load(str(CANCELLATION_PATH))
 
 
 def adr_bundle():
+    """The revenue model and its metadata, or None if not trained yet."""
     return _load(str(ADR_PATH))
 
 
 def occupancy_bundle():
+    """The occupancy forecaster, its capacities and reference series, or None."""
     return _load(str(OCCUPANCY_PATH))
 
 
