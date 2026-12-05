@@ -9,7 +9,7 @@
       <li class="list-group-item d-flex justify-content-between"><span>Username</span><strong>{{ staff_user.username }}</strong></li>
       <li class="list-group-item d-flex justify-content-between"><span>Role</span><strong>{{ current_role|default:"None assigned" }}</strong></li>
       <li class="list-group-item d-flex justify-content-between"><span>Email</span><strong>{{ staff_user.email|default:"&mdash;" }}</strong></li>
-      <li class="list-group-item d-flex justify-content-between"><span>Employee numberz</span><strong>{{ staff_user.staff_profile.employee_number|default:"&mdash;" }}</strong></li>
+      <li class="list-group-item d-flex justify-content-between"><span>Employee number</span><strong>{{ staff_user.staff_profile.employee_number|default:"&mdash;" }}</strong></li>
       <li class="list-group-item d-flex justify-content-between"><span>Phone</span><strong>{{ staff_user.staff_profile.phone|default:"&mdash;" }}</strong></li>
       <li class="list-group-item d-flex justify-content-between"><span>Last signed in</span><strong>{{ staff_user.last_login|date:"d M Y H:i"|default:"&mdash;" }}</strong></li>
     </ul>
